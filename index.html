@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossplay Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--void:#030803;--moss:#0a2207;--moss2:#10320b;--jade:#245e15;--orb:#8fdc2b;--ink:#d6f2c0;--dim:#82a571;--amber:#e3a72a;--rust:#c4492c;--slate:#4b5d47;--plum:#6b3a35}
+*{box-sizing:border-box}
+html{background:var(--void)}
+body{margin:0;color:var(--ink);font:15px/1.45 "Exo 2","Trebuchet MS",sans-serif;background:radial-gradient(1200px 700px at 8% -10%,#173f0c 0%,rgba(23,63,12,0) 60%),radial-gradient(900px 600px at 110% 120%,#0f2e09 0%,rgba(15,46,9,0) 55%),var(--void);background-attachment:fixed;min-height:100vh}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--orb);outline-offset:2px}
+header{display:flex;align-items:center;gap:22px;padding:26px 28px 18px}
+#bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+#stage{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+.scan{position:fixed;inset:0;z-index:50;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,0,0,.2) 2px,rgba(0,0,0,.2) 3px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+header,.wrap{position:relative;z-index:1}
+.core{flex:none;width:150px;height:150px;filter:drop-shadow(0 0 22px rgba(143,220,43,.45))}
+h1{margin:0;font-weight:800;text-transform:none;font-size:clamp(30px,4.4vw,46px);line-height:1;letter-spacing:-.01em;color:#eaffd4;text-shadow:0 0 18px rgba(143,220,43,.35)}
+.sub{margin:8px 0 0;color:var(--dim);max-width:62ch}
+.wrap{display:grid;grid-template-columns:290px 1fr;gap:24px;padding:0 28px 40px;align-items:start}
+.wrap>*{min-width:0}
+.blade{position:sticky;top:16px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 32px);overflow:auto;padding-right:4px}
+.panel,.card{position:relative;border:3px solid #2f7a19;box-shadow:0 0 0 1px #071a04,0 0 0 4px rgba(47,122,25,.35),inset 0 0 0 1px rgba(160,240,80,.35),inset 0 0 22px rgba(143,220,43,.12)}
+.panel{background:linear-gradient(180deg,rgba(143,220,43,.14),rgba(143,220,43,0) 38%),rgba(4,18,2,.72);border-radius:20px;padding:16px}
+.panel::before,.panel::after,.card::before,.card::after{content:"";position:absolute;width:16px;height:16px;pointer-events:none;z-index:2}
+.panel::before,.card::before{top:-7px;left:-7px;border-top:3px solid var(--orb);border-left:3px solid var(--orb);border-top-left-radius:10px}
+.panel::after,.card::after{bottom:-7px;right:-7px;border-bottom:3px solid var(--orb);border-right:3px solid var(--orb);border-bottom-right-radius:10px}
+.panel h2{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--dim)}
+input[type=search],select{width:100%;background:#031002;color:var(--ink);border:2px solid #2f7a19;box-shadow:inset 0 0 12px rgba(143,220,43,.12);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px}
+input[type=search]{font-size:16px;padding:12px 14px;border-radius:999px}
+input::placeholder{color:#5f8051}
+select{margin-top:8px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--orb) 50%),linear-gradient(135deg,var(--orb) 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+.picks{display:flex;flex-direction:column;gap:6px}
+.pick{border-width:2px !important;display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;font:inherit;font-weight:600;font-size:15px;color:var(--ink);background:linear-gradient(180deg,#1a4a10,#0c2a07);border:1px solid var(--jade);border-radius:999px;padding:9px 16px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(214,242,192,.18)}
+.pick:hover{border-color:var(--orb)}
+.pick[aria-pressed=true]{background:linear-gradient(180deg,#a6ec45,#5fae14);color:#082104;border-color:#c8f77e;box-shadow:0 0 18px rgba(143,220,43,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+.pick span{font-size:12px;font-weight:700;opacity:.8}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--ink)}
+.chk input{accent-color:var(--orb);width:16px;height:16px}
+.tools{display:flex;gap:8px;margin-top:10px}
+.btn{flex:1;font:inherit;font-weight:600;font-size:13px;color:var(--ink);background:#082005;border:1px solid var(--jade);border-radius:999px;padding:8px 10px;cursor:pointer}
+.btn:hover{border-color:var(--orb)}
+details.key summary{cursor:pointer;font-weight:600;font-size:14px}
+details.key dl{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;font-size:13px;color:var(--dim);align-items:center}
+details.key dd{margin:0}
+details.key p{font-size:13px;color:var(--dim);margin:10px 0 0}
+.bar{background:rgba(3,14,2,.7);border:2px solid #2f7a19;border-radius:999px;padding:8px 20px;box-shadow:inset 0 0 18px rgba(143,220,43,.12);display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:2px 0 14px;color:var(--dim);font-size:14px}
+.bar b{color:var(--ink);font-size:20px;font-weight:700;margin-right:4px}
+.bar .count b{font-size:28px;color:#eaffd4}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(143,220,43,.10),rgba(143,220,43,0) 30%),rgba(4,18,2,.68);border-radius:18px}
+.card:hover,.card:focus-within{border-color:var(--orb);box-shadow:0 0 0 1px #071a04,0 0 0 4px rgba(143,220,43,.5),inset 0 0 0 1px rgba(200,255,140,.5),0 0 30px rgba(143,220,43,.35)}
+.cover{border-radius:15px 15px 0 0;overflow:hidden;border-bottom:3px solid #2f7a19;aspect-ratio:460/215;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:34px;color:rgba(234,255,212,.85);position:relative}
+.cover img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.05) contrast(1.05)}
+.cover::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,0) 2px,rgba(0,30,0,.35) 2px,rgba(0,30,0,.35) 3px),linear-gradient(180deg,rgba(143,220,43,.12),rgba(0,0,0,0) 40%,rgba(0,0,0,.35));pointer-events:none}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.title{margin:0;font-size:17px;font-weight:700;line-height:1.2;color:#eaffd4}
+.v{display:inline-block;margin-left:6px;color:var(--orb);font-size:13px}
+.meta{font-size:13px;color:var(--dim)}
+.status{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center;font-size:13px}
+.status dt{color:var(--dim)}
+.status dd{margin:0}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.p-Y{background:var(--orb);color:#0a2405}
+.p-L{background:#3f7d1b;color:#e6ffcc}
+.p-B{background:var(--amber);color:#2a1a00}
+.p-N{background:var(--rust);color:#fff1ea}
+.p-X{background:var(--plum);color:#f3d4cf}
+.p-S{background:#2f6fa8;color:#e8f3ff}
+.p-Q{background:var(--slate);color:#dfe9dc}
+.p-D{border:1px solid var(--jade);color:var(--dim)}
+.note{font-size:12.5px;color:var(--dim);line-height:1.4}
+.links{display:flex;gap:6px;margin-top:auto;padding-top:4px}
+.links a{border-width:2px !important;flex:1;text-align:center;font-size:12px;font-weight:700;text-decoration:none;padding:6px 4px;border-radius:999px;border:1px solid var(--jade);background:#061904}
+.links a:hover{border-color:var(--orb);color:#eaffd4}
+.snd{flex:none;margin-top:10px;padding:5px 14px;font-size:12px}
+.snd[aria-pressed=false]{color:var(--dim)}
+.empty{padding:40px 20px;text-align:center;color:var(--dim)}
+.hint{font-size:12.5px;color:#c9a65a;margin:6px 0 0}
+.more{display:none}
+@media (max-width:860px){
+  header{padding:18px 16px 12px;gap:14px}
+  .core{width:92px;height:92px}
+  .bar{border-radius:18px;padding:8px 14px}
+  .wrap{grid-template-columns:1fr;padding:0 14px 30px;gap:14px}
+  .blade{position:static;max-height:none;overflow:visible}
+  .picks{flex-direction:row;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .pick{flex:none;width:auto;gap:8px}
+  .more{display:block;margin-top:10px}
+  .filters{display:none}
+  .filters.open{display:block}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="scan" aria-hidden="true"></div>
+<header>
+  <canvas class="core" id="core" width="300" height="300" aria-hidden="true"></canvas>
+  <div>
+    <h1>Crossplay Finder</h1>
+    <p class="sub">Xbox multiplayer games, and whether your friends on PS5 or a Linux PC can join you. Game Pass as of Dec 1, 2026, plus popular games from the Xbox Store.</p>
+    <button class="btn snd" id="sndBtn" aria-pressed="true">Sound on</button>
+    <p class="hint">Box art only loads when this file is opened in a regular browser like Chrome or Firefox.</p>
+  </div>
+</header>
+<div class="wrap">
+  <aside class="blade">
+    <div class="panel">
+      <input type="search" id="q" placeholder="Search games, genres, notes" aria-label="Search">
+    </div>
+    <div class="panel">
+      <h2>Who are you playing with?</h2>
+      <div class="picks" id="picks">
+        <button class="pick" data-pick="all" aria-pressed="true">Everything <span id="n-all"></span></button>
+        <button class="pick" data-pick="ps5" aria-pressed="false">PS5 friends <span id="n-ps5"></span></button>
+        <button class="pick" data-pick="lnx" aria-pressed="false">Linux on Steam <span id="n-lnx"></span></button>
+        <button class="pick" data-pick="both" aria-pressed="false">PS5 and Linux <span id="n-both"></span></button>
+        <button class="pick" data-pick="any" aria-pressed="false">Linux, Steam or Cloud <span id="n-any"></span></button>
+      </div>
+      <button class="btn more" id="moreBtn" aria-expanded="false">More filters</button>
+      <div class="filters" id="filters">
+        <select id="fGenre" aria-label="Genre"><option value="">All genres</option></select>
+        <select id="fTier" aria-label="Where to get it">
+          <option value="">Game Pass and Xbox Store</option>
+          <option value="E">Game Pass Essential</option>
+          <option value="P">Game Pass Premium</option>
+          <option value="U">Any Game Pass tier</option>
+          <option value="S">Xbox Store only</option>
+        </select>
+        <select id="fPS5" aria-label="PS5 crossplay">
+          <option value="">PS5: any</option>
+          <option value="Y">PS5: crossplays</option>
+          <option value="S">PS5: coming soon</option>
+          <option value="N">PS5: on PS5, no crossplay</option>
+          <option value="X">PS5: not on PS5</option>
+          <option value="?">PS5: unknown</option>
+        </select>
+        <select id="fLNX" aria-label="Linux crossplay">
+          <option value="">Linux: any</option>
+          <option value="Y">Linux: works</option>
+          <option value="B">Linux: blocked by anti-cheat</option>
+          <option value="N">Linux: no crossplay</option>
+          <option value="?">Linux: unknown</option>
+        </select>
+        <select id="fCloud" aria-label="Xbox Cloud">
+          <option value="">Xbox Cloud: any</option>
+          <option value="YL">Xbox Cloud: streamable</option>
+          <option value="N">Xbox Cloud: not available</option>
+        </select>
+        <select id="fMP" aria-label="Multiplayer">
+          <option value="Y">Online multiplayer only</option>
+          <option value="">Include single-player</option>
+          <option value="?">Multiplayer unknown</option>
+          <option value="N">Single-player only</option>
+        </select>
+        <select id="sortSel" aria-label="Sort">
+          <option value="title">Sort by title</option>
+          <option value="ps5">Sort by PS5 crossplay</option>
+          <option value="lnx">Sort by Linux crossplay</option>
+          <option value="cloud">Sort by Xbox Cloud</option>
+          <option value="genre">Sort by genre</option>
+          <option value="tier">Sort by Game Pass tier</option>
+        </select>
+        <input type="checkbox" id="fAny" hidden>
+        <label class="chk"><input type="checkbox" id="fV"> Only rows checked against a current source</label>
+        <label class="chk"><input type="checkbox" id="fArt" checked> Show box art</label>
+        <div class="tools"><button class="btn" id="resetBtn">Reset</button><button class="btn" id="csvBtn">Download CSV</button></div>
+      </div>
+    </div>
+    <div class="panel">
+      <details class="key">
+        <summary>What the labels mean</summary>
+        <dl>
+          <dt><span class="pill p-Y">Yes</span></dt><dd>Crossplays with Xbox</dd>
+          <dt><span class="pill p-B">Blocked</span></dt><dd>Crossplay exists, but anti-cheat stops it running on Linux</dd>
+          <dt><span class="pill p-N">No</span></dt><dd>No crossplay with Xbox</dd>
+          <dt><span class="pill p-X">Not on PS5</span></dt><dd>No PS5 version</dd>
+          <dt><span class="pill p-S">Coming</span></dt><dd>Crossplay announced, not live yet</dd>
+          <dt><span class="pill p-Q">?</span></dt><dd>Not confirmed either way</dd>
+          <dt><span class="pill p-L">Likely</span></dt><dd>Console Game Pass game, normally streamable</dd>
+          <dt><span class="pill p-Q">If owned?</span></dt><dd>Not on Game Pass; streams only if it's on Xbox's "Stream your own game" list</dd>
+          <dt><span class="v">✓</span></dt><dd>Checked against a December 2026 source</dd>
+        </dl>
+        <p>Xbox Cloud runs the console version in a browser at xbox.com/play, so on Linux it always matches with Xbox players, and with PS5 players whenever PS5 says Yes.</p>
+      </details>
+    </div>
+  </aside>
+  <main>
+    <div class="bar" id="stats" aria-live="polite"></div>
+    <div class="grid" id="rows"></div>
+  </main>
+</div>
+<script>
+const RAW = ["Albion Online|MMORPG|E|Y|X|Y|PC only; same servers across PC/mobile, native Linux client|||N", "Among Us|Party|E|Y|Y|Y||945360||Y", "Asphalt Legends|Racing|E|Y|Y|Y|Crossplay all platforms; Steam Deck Verified|1815780|V|L", "Astroneer|Survival|E|Y|Y|Y||361420||Y", "Batman: Arkham Knight|Action|E|N|-|-||208650||Y", "Blinx: The Time Sweeper|Platformer|E|N|-|-||||Y", "Brawlhalla|Fighting|E|Y|Y|Y||291550||L", "Call of Duty: Warzone|Battle Royale|E|Y|Y|B|Ricochet anti-cheat blocks Linux|1962663||Y", "Chivalry 2|Action|E|Y|Y|Y||1824220||Y", "Cities: Skylines|Simulation|E|N|-|-||255710||Y", "Control Ultimate Edition|Action|E|N|-|-||870780||Y", "Crash Team Racing Nitro-Fueled|Racing|E|Y|N|N|No crossplay; no PC version|||L", "DayZ|Survival|E|Y|N|N|Each platform separate|221100||L", "Descenders|Sports|E|Y|N|N||681280||L", "Dishonored 2|Action|E|N|-|-||403640||L", "Disney Dreamlight Valley|Life Sim|E|Y|N|Y|Crossplay everywhere except PlayStation|1401590|V|Y", "DOOM Eternal|Shooter|E|Y|N|N|Battlemode has no crossplay|782330||L", "Enlisted|Shooter|E|Y|Y|Y|BattlEye works on Linux||V|L", "Fable Anniversary|RPG|E|N|-|-||288470||L", "Fallout 4|RPG|E|N|-|-||377160||L", "Fallout 76|RPG|E|Y|N|N|No crossplay|1151340||L", "FragPunk|Shooter|E|Y|Y|Y|Anti-cheat works on Linux (GamingOnLinux)||V|L", "Gang Beasts|Party|E|Y|Y|Y||285900||L", "Gears 5|Shooter|E|Y|X|Y||1097840||L", "Genshin Impact|Action RPG|E|Y|Y|Y|No Steam version; Linux only via unofficial launchers; PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||L", "Grounded|Survival|E|Y|Y|Y||962130||L", "Hades|Roguelite|E|N|-|-||1145360||L", "Halo 5: Guardians|Shooter|E|Y|X|N|No PC version|||L", "Halo Wars 2|Strategy|E|Y|X|N|Windows Store only, no Steam|||L", "Hellblade: Senua's Sacrifice|Action|E|N|-|-||414340||L", "Heroes of the Storm|MOBA|E|Y|X|Y|PC only (Battle.net runs on Linux via Proton/Lutris)|||N", "Human Fall Flat|Party|E|Y|N|Y|Crossplay is Xbox + PC (incl. Steam) only|477160|V|L", "Inside|Puzzle Platformer|E|N|-|-||304430||L", "Iron Brigade|Tower Defense|E|Y|X|N|Xbox 360 back-compat|||L", "Jetpac Refuelled|Arcade|E|N|-|-||||L", "Kameo: Elements of Power|Action|E|N|-|-||||L", "League of Legends|MOBA|E|Y|X|B|PC only; Vanguard anti-cheat blocks Linux|||N", "Legends of Runeterra|Card|E|Y|X|?|PC only; Riot client, Linux support unofficial|||N", "LIMBO|Puzzle Platformer|E|N|-|-||48000||L", "Massive Chalice|Strategy|E|N|-|-||||L", "Max: The Curse of the Brotherhood|Platformer|E|N|-|-||||L", "Medieval Dynasty|Simulation|E|Y|Y|Y|Crossplay PC/PS5/Xbox Series co-op|1129580|V|Y", "Microsoft Mahjong|Puzzle|E|N|-|-|PC only|||N", "Microsoft Solitaire Collection|Card|E|N|-|-|PC only|||N", "Monster Sanctuary|Metroidvania|E|N|-|-||814370||L", "Naraka: Bladepoint|Battle Royale|E|Y|Y|Y|NEAC anti-cheat works on Linux|1203220|V|L", "Ori and the Will of the Wisps|Metroidvania|E|N|-|-||1057090||L", "Overcooked! 2|Party|E|Y|Y|Y||728880||L", "Overwatch|Shooter|E|Y|Y|Y|Works on Linux (GamingOnLinux)|2357570|V|L", "Payday 2: Crimewave Edition|Shooter|E|Y|X|N|PC Game Pass build is separate from Steam|||L", "Perfect Dark Zero|Shooter|E|N|-|-||||L", "Psychonauts 2|Platformer|E|N|-|-||607080||L", "Retro Classics|Arcade|E|N|-|-||||L", "SMITE 2|MOBA|E|Y|Y|Y||2437170||L", "SnowRunner|Simulation|E|Y|Y|Y||1465360||L", "Stacking|Puzzle|E|N|-|-||||L", "StarCraft II: Campaign Collection|Strategy|E|N|-|-|PC only|||N", "StarCraft Remastered|Strategy|E|Y|X|Y|PC only (Battle.net runs on Linux via Proton/Lutris)|||N", "Stardew Valley|Simulation|E|Y|N|N|Co-op but no crossplay|413150||L", "State of Decay 2: Juggernaut Edition|Survival|E|Y|X|Y|Steam crossplays with Xbox|495420|V|Y", "Superhot: Mind Control Delete|Shooter|E|N|-|-||690040||L", "Teamfight Tactics|Strategy|E|Y|X|B|PC only; Vanguard anti-cheat blocks Linux|||N", "The Elder Scrolls Online|MMORPG|E|Y|N|N|No crossplay yet; ZeniMax says not before 2027||V|L", "The Finals|Shooter|E|Y|Y|Y||2073850||L", "The First Descendant|Shooter|E|Y|Y|Y|EAC works on Linux|2074920|V|L", "Tunic|Action|E|N|-|-||553420||L", "Valorant|Shooter|E|Y|Y|B|Console-only crossplay (PS5+Xbox); PC is separate and Vanguard blocks Linux||V|L", "Vampire Survivors|Roguelite|E|N|-|-|Local co-op only|1794680||L", "War Thunder|Vehicle Combat|E|Y|Y|Y|Native Linux client|236390||L", "Warhammer 40,000: Darktide|Shooter|E|Y|Y|Y||1361210||L", "World War Z: Aftermath|Shooter|E|Y|Y|Y||699130||L", "Zenless Zone Zero|Action RPG|E|N|-|-|Not on Steam|||L", "Rematch|Sports|E|Y|Y|Y|Anti-cheat works on Linux||V|L", "Banjo-Kazooie|Platformer|E|N|-|-||||Y", "Banjo-Tooie|Platformer|E|N|-|-||||Y", "Banjo-Kazooie: Nuts & Bolts|Platformer|E|N|-|-||||Y", "Gears of War: Judgment|Shooter|E|Y|X|N|Xbox 360 back-compat|||L", "Halo: Spartan Assault|Shooter|E|N|-|-||||L", "Perfect Dark|Shooter|E|N|-|-||||L", "Viva Piñata|Simulation|E|N|-|-||||L", "Viva Piñata: Trouble in Paradise|Simulation|E|N|-|-||||L", "Aphelion|Adventure|E|N|-|-||||L", "33 Immortals|Action Roguelite|P|Y|X|Y|Steam/Epic/Xbox crossplay; no PS5 version||V|Y", "9 Kings|Strategy|P|N|-|-|PC only|||N", "A Game About Digging a Hole|Simulation|P|N|-|-||||L", "Abiotic Factor|Survival|P|Y|Y|Y|Verified this session|427410|V|L", "Absolum|Beat 'em up|P|Y|Y|Y|Full crossplay since May 2026||V|Y", "Abyssus|Shooter Roguelite|P|Y|Y|Y|Full crossplay PC/PS5/Xbox since June 2026||V|Y", "Against the Storm|Strategy|P|N|-|-||1336490||L", "Age of Empires: Definitive Edition|Strategy|P|Y|X|Y|PC only|1017900||N", "Age of Empires II: Definitive Edition|Strategy|P|Y|Y|Y||813780||Y", "Age of Empires III: Definitive Edition|Strategy|P|Y|X|Y|PC only|933110||N", "Age of Empires IV: Anniversary Edition|Strategy|P|Y|Y|Y||1466860||Y", "Age of Mythology: Retold|Strategy|P|Y|Y|Y||1934680||Y", "An Elder Scrolls Legend: Battlespire|RPG|P|N|-|-|PC only|||N", "Anno 1800|Strategy|P|Y|N|N||916440||L", "Anno: Mutationem|Action|P|N|-|-||||L", "ARA: History Untold|Strategy|P|Y|X|Y|PC only; Steam version, no anti-cheat|||N", "ARK: Survival Ascended|Survival|P|Y|Y|Y|BattlEye works on Linux|2399830|V|Y", "Arx Fatalis|RPG|P|N|-|-|PC only|||N", "As Dusk Falls|Narrative|P|Y|N|Y|Crossplay Xbox/Steam/Epic/GOG, not PlayStation||V|Y", "Assassin's Creed Odyssey|Action RPG|P|N|-|-||812140||L", "Assassin's Creed Origins|Action RPG|P|N|-|-||582160||L", "Assassin's Creed Valhalla|Action RPG|P|N|-|-||||L", "Avowed|RPG|P|N|-|-||2457220||L", "Balatro|Roguelite|P|N|-|-||2379780||L", "Baldur's Gate & Baldur's Gate II: Enhanced Editions|RPG|P|N|-|-||228280||L", "Battletech|Strategy|P|Y|X|Y|PC only; native Linux|637090||N", "Battletoads|Brawler|P|N|-|-|Local co-op only|||Y", "Ben 10: Power Trip|Action|P|N|-|-||||Y", "Bleeding Edge|Brawler|P|Y|X|N||||Y", "Blizzard Arcade Collection|Arcade|P|N|-|-||||L", "Blue Prince|Puzzle|P|N|-|-||1569580||L", "Bluey: The Videogame|Family|P|N|-|-||||Y", "Brews & Bastards|Brawler|P|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Broken Age|Adventure|P|N|-|-||||Y", "Brotato|Roguelite|P|N|-|-||1942280||Y", "Brütal Legend|Action|P|N|-|-||||L", "Call of Duty: Modern Warfare (2019)|Shooter|P|Y|Y|B|Ricochet anti-cheat blocks Linux|||L", "Call of Duty: Modern Warfare II|Shooter|P|Y|Y|B|Ricochet anti-cheat blocks Linux|1938090||L", "Call of Duty: Modern Warfare III|Shooter|P|Y|Y|B|Ricochet anti-cheat blocks Linux|1938090||Y", "Call of Duty: Vanguard|Shooter|P|Y|Y|B|Ricochet anti-cheat blocks Linux|||L", "Call of Duty: WWII|Shooter|P|Y|N|N|No crossplay|476600||L", "Call of the Wild: The Angler|Simulation|P|Y|Y|Y|Full crossplay PC/PS/Xbox|1408610|V|Y", "Car Mechanic Simulator 2021|Simulation|P|N|-|-||1190000||Y", "Cities: Skylines II|Simulation|P|N|-|-|PC only|949230||N", "Clone Drone in the Danger Zone|Action|P|Y|Y|Y|Full crossplay Xbox/PlayStation/Switch/PC|597170|V|Y", "CloverPit|Roguelite|P|N|-|-||||L", "Construction Simulator|Simulation|P|Y|Y|Y|Crossplay added in Update #11 incl. Steam/PS/Xbox|1273400|V|L", "Contrast|Puzzle Platformer|P|N|-|-||||Y", "Cooking Simulator|Simulation|P|N|-|-||||Y", "Costume Quest|RPG|P|N|-|-||||L", "Costume Quest 2|RPG|P|N|-|-||||L", "Crackdown 3|Action|P|Y|X|N||||L", "Crash Bandicoot 4: It's About Time|Platformer|P|N|-|-||||L", "Crash Bandicoot N. Sane Trilogy|Platformer|P|N|-|-||||L", "Crimson Skies: High Road to Revenge|Action|P|N|-|-||||L", "Crypt Custodian|Metroidvania|P|N|-|-||||L", "Dead by Daylight|Horror|P|Y|Y|Y||381210||L", "Dead Island 2|Action|P|Y|N|N|Co-op is same-platform only|934700||L", "Death Howl|Strategy|P|N|-|-||||L", "Death Stranding: Director's Cut|Action|P|N|-|-||1850570||L", "Deathloop|Shooter|P|Y|Y|Y|PvP crossplay PSN/Xbox/Steam/Epic/MS Store|1252330|V|Y", "Descenders Next|Sports|P|Y|X|Y|Steam + Xbox crossplay; PS5 version not out yet||V|L", "Diablo|Action RPG|P|N|-|-|PC only|||N", "Diablo II: Resurrected|Action RPG|P|Y|N|N|No crossplay|||L", "Diablo III: Reaper of Souls|Action RPG|P|Y|N|N|No crossplay|||L", "Diablo IV|Action RPG|P|Y|Y|Y||2344520||L", "Disco Elysium: The Final Cut|RPG|P|N|-|-||632470||L", "Dishonored|Action|P|N|-|-||205100||L", "Dishonored: Death of the Outsider|Action|P|N|-|-||614570||L", "Disneyland Adventures|Family|P|N|-|-||||L", "Dome Keeper|Roguelite|P|N|-|-||1637320||L", "DOOM (2016)|Shooter|P|N|-|-|Console only on Game Pass|379720||L", "DOOM + DOOM II|Shooter|P|Y|Y|Y||2280||L", "DOOM 3|Shooter|P|N|-|-||208200||L", "DOOM 64|Shooter|P|N|-|-||1148590||L", "DOOM: The Dark Ages|Shooter|P|N|-|-||3017860||L", "Dredge|Adventure|P|N|-|-||1562430||L", "Drop Duchy|Strategy|P|N|-|-||||L", "Elite Dangerous|Space Sim|P|Y|N|N|No crossplay|359320||L", "Escape Simulator|Puzzle|P|Y|N|Y|Steam crossplays with Xbox; PlayStation separate (Co-Optimus)|1435790|V|L", "Eternal Strands|Action|P|N|-|-||||L", "Fable II|RPG|P|N|-|-||||L", "Fable III|RPG|P|N|-|-||||L", "Fallout|RPG|P|N|-|-|PC only|38400||N", "Fallout 2|RPG|P|N|-|-|PC only|38410||N", "Fallout 3|RPG|P|N|-|-||22370||L", "Fallout Tactics|Strategy|P|N|-|-|PC only|||N", "Fallout: New Vegas|RPG|P|N|-|-||22380||L", "Far Cry 6|Shooter|P|Y|N|N|Co-op same-platform only|||L", "Far Cry New Dawn|Shooter|P|Y|N|N|Co-op same-platform only|||L", "Farming Simulator 25|Simulation|P|Y|Y|Y|Full crossplay PC/PS5/Xbox|2300320|V|L", "FBC: Firebreak|Shooter|P|Y|Y|Y|Crossplay all platforms|||L", "Final Fantasy|RPG|P|N|-|-||||L", "Final Fantasy II|RPG|P|N|-|-||||L", "Final Fantasy III|RPG|P|N|-|-||||L", "Final Fantasy IV|RPG|P|N|-|-||||L", "Final Fantasy V|RPG|P|N|-|-||||L", "Final Fantasy VI|RPG|P|N|-|-||||L", "For Honor|Action|P|Y|Y|B|EAC reported broken on Linux (GamingOnLinux)|304390|V|L", "For the King|Strategy RPG|P|Y|N|N||527230||L", "Forza Horizon 5|Racing|P|Y|Y|Y||1551360||L", "Forza Motorsport|Racing|P|Y|X|?|No crossplay details published that I could find|2440510||L", "Fuzion Frenzy|Party|P|N|-|-||||L", "Gears of War|Shooter|P|Y|X|N|Xbox 360 back-compat|||L", "Gears of War 2|Shooter|P|Y|X|N|Xbox 360 back-compat|||L", "Gears of War 3|Shooter|P|Y|X|N|Xbox 360 back-compat|||L", "Gears of War 4|Shooter|P|Y|X|N|Windows Store only, no Steam|||L", "Gears of War: Ultimate Edition|Shooter|P|Y|X|N|Windows Store only, no Steam|||L", "Gears Tactics|Strategy|P|N|-|-||1184050||L", "Genesis Noir|Adventure|P|N|-|-||||L", "Ghostwire: Tokyo|Action|P|N|-|-||1475810||L", "Goat Simulator 3|Sandbox|P|Y|N|N||||L", "Hades II|Roguelite|P|N|-|-||1145350||L", "Halls of Torment|Roguelite|P|N|-|-||||L", "Halo Infinite|Shooter|P|Y|X|Y||1240440||L", "Halo: Spartan Strike|Shooter|P|N|-|-||||L", "Halo: The Master Chief Collection|Shooter|P|Y|X|Y||976730||L", "Hi-Fi Rush|Action|P|N|-|-||1817230||L", "High on Life|Shooter|P|N|-|-||1583230||L", "Hogwarts Legacy|Action RPG|P|N|-|-||990080||L", "Hollow Knight: Silksong|Metroidvania|P|N|-|-||1030300||L", "Hollow Knight: Voidheart Edition|Metroidvania|P|N|-|-||367520||L", "House Flipper|Simulation|P|N|-|-||||L", "Immortals Fenyx Rising|Action|P|N|-|-||||L", "Indiana Jones and the Great Circle|Action|P|N|-|-||2677660||L", "INDIKA|Adventure|P|N|-|-||||L", "Inscryption|Card Roguelite|P|N|-|-||1092790||L", "Joy Ride Turbo|Racing|P|Y|X|N||||L", "Jurassic World Evolution|Simulation|P|N|-|-||||L", "Jurassic World Evolution 3|Simulation|P|N|-|-||||L", "Kabuto Park|Adventure|P|N|-|-||||L", "Killer Instinct 2 Classic|Fighting|P|N|-|-||||L", "Killer Instinct Classic|Fighting|P|N|-|-||||L", "Killer Instinct: Anniversary Edition|Fighting|P|Y|X|Y||||L", "Kingdom Come: Deliverance|RPG|P|N|-|-||379430||L", "Kingdom Come: Deliverance II|RPG|P|N|-|-||1771300||L", "Kingdom Two Crowns|Strategy|P|Y|N|N||||L", "Legend of Mana|RPG|P|N|-|-||||L", "Like a Dragon: Infinite Wealth|RPG|P|N|-|-||2072450||L", "Like a Dragon: Pirate Yakuza in Hawaii|Action|P|N|-|-||||L", "Little Kitty, Big City|Adventure|P|N|-|-||||L", "Little Nightmares Enhanced Edition|Horror|P|N|-|-||||L", "Lost Records: Bloom & Rage|Narrative|P|N|-|-||||L", "Manor Lords|Strategy|P|N|-|-|PC only|||N", "Mass Effect|RPG|P|N|-|-||||L", "MechWarrior 5: Clans|Action|P|N|-|-||||L", "MechWarrior 5: Mercenaries|Action|P|Y|Y|Y||784080||L", "Metaphor: ReFantazio|RPG|P|N|-|-||2679460||L", "Microsoft Flight Simulator 2020|Simulation|P|Y|X|Y||1250410||L", "Microsoft Flight Simulator 2024|Simulation|P|Y|Y|Y||2537590||L", "Minecraft|Sandbox|P|Y|Y|N|Bedrock has no Linux build; Java (native Linux) can't join Bedrock|||L", "Minecraft Dungeons|Action RPG|P|Y|Y|Y||1672970||L", "Minecraft Legends|Strategy|P|Y|Y|Y|Crossplay incl. Steam|||L", "Minishoot' Adventures|Action|P|N|-|-||||L", "Monster Train 2|Card Roguelite|P|N|-|-||||L", "Mortal Kombat 1|Fighting|P|Y|Y|Y||1971870||L", "MySims Cozy Bundle|Life Sim|P|N|-|-||||L", "My Friend Peppa Pig|Family|P|N|-|-||||L", "New Super Lucky's Tale|Platformer|P|N|-|-||||L", "Ni no Kuni: Wrath of the White Witch Remastered|RPG|P|N|-|-||||L", "Ni no Kuni II: Revenant Kingdom|RPG|P|N|-|-||||L", "Nickelodeon All-Star Brawl 2|Fighting|P|Y|Y|Y|Crossplay all platforms|||L", "Nine Sols|Action|P|N|-|-||||L", "Ninja Gaiden 2 Black|Action|P|N|-|-||||L", "Ninja Gaiden: Ragebound|Action|P|N|-|-||||L", "No Man's Sky|Survival|P|Y|Y|Y||275850||L", "Ori and the Blind Forest|Metroidvania|P|N|-|-||387290||L", "Overthrown|Action|P|Y|X|N|Online co-op is Xbox + Xbox PC app only||V|L", "Palworld|Survival|P|Y|Y|Y|Verified this session (1.0, July 2026)|1623730|V|L", "Pax Dei|MMORPG|P|Y|X|B|PC only; EAC broken on Linux||V|N", "Pentiment|Narrative|P|N|-|-||1205520||L", "Persona 4 Golden|RPG|P|N|-|-||1113000||L", "Phoenix Point|Strategy|P|N|-|-||||L", "Pillars of Eternity II: Deadfire|RPG|P|N|-|-||560130||L", "Pillars of Eternity|RPG|P|N|-|-||||L", "Planet Coaster 2|Simulation|P|Y|Y|Y|Crossplay via shared park saves (one player at a time)|2688950|V|L", "PlateUp!|Simulation|P|Y|N|N|No crossplay|1599600||L", "Prey|Shooter|P|N|-|-||480490||L", "Psychonauts|Platformer|P|N|-|-||||L", "Quake|Shooter|P|Y|Y|Y||2310||L", "Quake 4|Shooter|P|N|-|-|PC only|||N", "Quake II|Shooter|P|Y|Y|Y||2320||L", "Quake III Arena|Shooter|P|Y|X|Y|PC only; runs on Linux|||N", "Quantum Break|Action|P|N|-|-||||L", "RV There Yet?|Party|P|Y|Y|?|PS5 version (Oct 29 2026) crossplays with Xbox/PC; Steam pool status unclear||V|L", "RAGE|Shooter|P|N|-|-||||L", "RAGE 2|Shooter|P|N|-|-||548570||L", "Rare Replay|Compilation|P|N|-|-||||L", "ReCore|Action|P|N|-|-||||L", "Redfall|Shooter|P|Y|X|Y|Steam crossplays with Xbox|||L", "Remnant 2|Shooter|P|Y|Y|Y||1282100||L", "Resident Evil 2|Horror|P|N|-|-||883710||L", "Resident Evil 3|Horror|P|N|-|-||952060||L", "Resident Evil 7 Biohazard|Horror|P|N|-|-||418370||L", "Resident Evil Village|Horror|P|N|-|-||1196590||L", "Return to Castle Wolfenstein|Shooter|P|N|-|-|PC only|||N", "Riders Republic|Sports|P|Y|Y|Y|BattlEye works on Linux|2290180|V|L", "Rise of Nations: Extended Edition|Strategy|P|Y|X|Y|PC only; Steam version runs on Linux|||N", "Roadcraft|Simulation|P|Y|Y|Y|Full crossplay PC/PS5/Xbox||V|L", "RoboCop: Rogue City|Shooter|P|N|-|-||||L", "Roboquest|Shooter Roguelite|P|Y|Y|Y|Crossplay co-op PC/Xbox/PlayStation||V|L", "Rush: A Disney-Pixar Adventure|Family|P|N|-|-||||L", "Ryse: Son of Rome|Action|P|N|-|-||||L", "ScreamRide|Simulation|P|N|-|-||||L", "Sea of Thieves|Adventure|P|Y|Y|Y||1172620||L", "Senua's Saga: Hellblade II|Action|P|N|-|-||2461850||L", "Shadowrun Returns|RPG|P|N|-|-||||L", "Shadowrun: Dragonfall|RPG|P|N|-|-||||L", "Shadowrun: Hong Kong|RPG|P|N|-|-||||L", "South Park: The Fractured But Whole|RPG|P|N|-|-||||L", "South of Midnight|Action|P|N|-|-||||L", "SpongeBob SquarePants: The Patrick Star Game|Family|P|N|-|-||||L", "Spray Paint Simulator|Simulation|P|N|-|-||||L", "Spyro Reignited Trilogy|Platformer|P|N|-|-||||L", "Starfield|RPG|P|N|-|-||1716740||L", "State of Decay 3|Survival|P|Y|X|?|No crossplay details published that I could find|||L", "Sunset Overdrive|Action|P|N|-|-||||L", "Supermarket Simulator|Simulation|P|N|-|-||||L", "Symphonia|Platformer|P|N|-|-||||L", "TCG Card Shop Simulator|Simulation|P|N|-|-||||L", "Tell Me Why|Narrative|P|N|-|-||||L", "Tempopo|Puzzle|P|N|-|-||||L", "Terraria|Sandbox|P|Y|N|N|No console–PC crossplay yet; arriving with update 1.4.6|105600|V|L", "The Alters|Survival|P|N|-|-||||L", "The Bard's Tale ARPG: Remastered and Resparkled|Action RPG|P|N|-|-||||L", "The Bard's Tale IV: Director's Cut|RPG|P|N|-|-||||L", "The Bard's Tale Trilogy|RPG|P|N|-|-||||L", "The Cave|Adventure|P|N|-|-||||L", "The Elder Scrolls Adventures: Redguard|Adventure|P|N|-|-|PC only|||N", "The Elder Scrolls III: Morrowind|RPG|P|N|-|-||22320||L", "The Elder Scrolls IV: Oblivion|RPG|P|N|-|-||22330||L", "The Elder Scrolls IV: Oblivion Remastered|RPG|P|N|-|-||2623190||L", "The Elder Scrolls V: Skyrim|RPG|P|N|-|-||489830||L", "The Evil Within|Horror|P|N|-|-||268050||L", "The Evil Within 2|Horror|P|N|-|-||601430||L", "The Gunk|Adventure|P|N|-|-||||L", "The Long Dark|Survival|P|N|-|-||305620||L", "The Outer Worlds|RPG|P|N|-|-||||L", "The Outer Worlds: Spacer's Choice Edition|RPG|P|N|-|-||||L", "The Talos Principle 2|Puzzle|P|N|-|-||||L", "The Thaumaturge|RPG|P|N|-|-||||L", "The Walking Dead: A New Frontier|Narrative|P|N|-|-||||L", "The Walking Dead: Michonne|Narrative|P|N|-|-||||L", "The Walking Dead: Season Two|Narrative|P|N|-|-||||L", "The Walking Dead: The Complete First Season|Narrative|P|N|-|-||||L", "The Walking Dead: The Final Season|Narrative|P|N|-|-||||L", "theHunter: Call of the Wild|Simulation|P|Y|N|N|No PC-console or Xbox-PS crossplay|518790|V|L", "Tiny Bookshop|Simulation|P|N|-|-||||L", "to a T|Adventure|P|N|-|-||||L", "Tom Clancy's Rainbow Six Siege|Shooter|P|Y|Y|B|BattlEye not enabled for Linux|359550||L", "Tom Clancy's Ghost Recon Wildlands|Shooter|P|Y|N|N||||L", "Tom Clancy's The Division 2|Shooter|P|Y|N|N||||L", "Tony Hawk's Pro Skater 3 + 4|Sports|P|Y|Y|Y|Crossplay all platforms|||L", "Torment: Tides of Numenera|RPG|P|N|-|-||||L", "Totally Accurate Battle Simulator|Strategy|P|N|-|-||||L", "Towerborne|Action RPG|P|Y|N|N|Crossplay was cut at the 1.0 launch (Feb 2026)||V|L", "Trailmakers|Sandbox|P|Y|N|N|Only Xbox + Microsoft Store PC play together; Steam and PS separate|585420|V|L", "Trepang2|Shooter|P|N|-|-||||L", "Trials of Mana|RPG|P|N|-|-||||L", "Visions of Mana|RPG|P|N|-|-||||L", "Voidtrain|Survival|P|Y|N|N|Co-Optimus lists no cross-platform play||V|L", "Warcraft I: Remastered|Strategy|P|N|-|-|PC only|||N", "Warcraft II: Remastered|Strategy|P|N|-|-|PC only|||N", "Warcraft III: Reforged|Strategy|P|Y|X|Y|PC only (Battle.net runs on Linux via Proton/Lutris)|||N", "Warhammer 40,000: Rogue Trader|RPG|P|N|-|-||2186680||L", "Warhammer 40,000: Space Marine 2|Shooter|P|Y|Y|Y||2183900||L", "Warhammer: Vermintide 2|Action|P|Y|N|N|No crossplay|552500||L", "Wasteland 2: Director's Cut|RPG|P|N|-|-||||L", "Wasteland 3|RPG|P|N|-|-||719040||L", "Wasteland Remastered|RPG|P|N|-|-||||L", "Watch Dogs 2|Action|P|Y|N|N||||L", "Watch Dogs: Legion|Action|P|Y|N|N||||L", "We Happy Few|Survival|P|N|-|-||||L", "Wheel World|Sports|P|N|-|-||||L", "Winds of Arcana: Ruination|Strategy|P|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Wobbly Life|Sandbox|P|Y|N|N|Online co-op up to 4; Co-Optimus lists no cross-platform play|1211020|V|L", "Wolfenstein 3D|Shooter|P|N|-|-||||L", "Wolfenstein II: The New Colossus|Shooter|P|N|-|-||612880||L", "Wolfenstein: The New Order|Shooter|P|N|-|-||201810||L", "Wolfenstein: The Old Blood|Shooter|P|N|-|-||350080||L", "Wolfenstein: Youngblood|Shooter|P|Y|N|N|Co-op same-platform only|1056960||L", "WUCHANG: Fallen Feathers|Action|P|N|-|-||||L", "Zombie Army 4: Dead War|Shooter|P|Y|Y|Y||||L", "Zoo Tycoon: Ultimate Animal Collection|Simulation|P|N|-|-||||L", "A Way Out|Co-op Adventure|U|Y|N|N|Friend's Pass is same-platform|1222700||L", "Aerial_Knight's DropShot|Runner|U|N|-|-||||L", "Alice: Madness Returns|Action|U|N|-|-||||L", "Army of Two|Shooter|U|N|-|-||||L", "Assassin's Creed II|Action|U|N|-|-||||L", "Assassin's Creed Brotherhood|Action|U|N|-|-||||L", "Assassin's Creed Chronicles Trilogy|Action|U|N|-|-||||L", "Assassin's Creed Freedom Cry|Action|U|N|-|-||||L", "Assassin's Creed IV: Black Flag|Action|U|N|-|-||||L", "Assassin's Creed Revelations|Action|U|N|-|-||||L", "Assassin's Creed Rogue|Action|U|N|-|-||||L", "Assassin's Creed Syndicate|Action|U|N|-|-||||L", "Assassin's Creed Unity|Action|U|N|-|-||||L", "Assassin's Creed III Remastered|Action|U|N|-|-||||L", "Assassin's Creed Mirage|Action|U|N|-|-||||L", "Avatar: Frontiers of Pandora|Action|U|Y|N|N||||L", "Ball x Pit|Roguelite|U|N|-|-||||L", "Battlefield 3|Shooter|U|Y|N|N|No crossplay|1238820||L", "Battlefield 4|Shooter|U|Y|N|N|No crossplay|1238860||Y", "Battlefield 1|Shooter|U|Y|N|N|No crossplay|1238840||Y", "Battlefield 2042|Shooter|U|Y|Y|B|EA Javelin anti-cheat blocks Linux|1517290||Y", "Battlefield Hardline|Shooter|U|Y|N|N|No crossplay|1238880||L", "Battlefield V|Shooter|U|Y|N|N|No crossplay|1238810||Y", "Bejeweled 2|Puzzle|U|N|-|-||||L", "Bejeweled 3|Puzzle|U|N|-|-||||L", "Black|Shooter|U|N|-|-||||L", "BlazBlue Entropy Effect X|Action Roguelite|U|?|?|?||||L", "Blue Jacket|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Bounty Star|Action|U|N|-|-||||L", "Burnout Paradise Remastered|Racing|U|Y|N|N||||L", "Call of Duty: Black Ops 6|Shooter|U|Y|Y|B|Ricochet anti-cheat blocks Linux|1938090||Y", "Call of Duty: Black Ops 7|Shooter|U|Y|Y|B|Ricochet anti-cheat blocks Linux|1938090||L", "Call of the Elder Gods|Puzzle Adventure|U|N|-|-||||L", "Child of Light|RPG|U|N|-|-||||L", "Command & Conquer Remastered Collection|Strategy|U|Y|X|Y|PC only; Steam version runs on Linux|||N", "Crashout Crew|Party|U|Y|?|?|No crossplay details published that I could find|||L", "Crysis|Shooter|U|N|-|-||||L", "Crysis 2|Shooter|U|N|-|-||||L", "Crysis 3|Shooter|U|N|-|-||||L", "Dante's Inferno|Action|U|N|-|-||||L", "Dead Space (2023)|Horror|U|N|-|-||1693980||L", "Dead Space|Horror|U|N|-|-||||L", "Dead Space 2|Horror|U|N|-|-||||L", "Dead Space 3|Horror|U|N|-|-||||L", "Dead Space Ignition|Puzzle|U|N|-|-||||L", "Dice A Million|Roguelite|U|N|-|-||||L", "DiRT 5|Racing|U|Y|N|N||||L", "DiRT Rally 2.0|Racing|U|Y|N|N||||L", "Dragon Age: Origins|RPG|U|N|-|-||||L", "Dragon Age II|RPG|U|N|-|-||||L", "Dragon Age: Inquisition|RPG|U|N|-|-||||L", "Dragon Age: The Veilguard|RPG|U|N|-|-||1845910||L", "Dungeon Keeper|Strategy|U|N|-|-|PC only|||N", "Dungeon Keeper 2|Strategy|U|N|-|-|PC only|||N", "EA Sports FC 25|Sports|U|Y|Y|B|EA Javelin anti-cheat blocks Linux|||L", "EA Sports FC 26|Sports|U|Y|Y|B|EA Javelin anti-cheat blocks Linux|||L", "EA Sports College Football 25|Sports|U|Y|Y|N|No PC version|||L", "EA Sports College Football 26|Sports|U|Y|Y|N|No PC version|||L", "EA Sports Madden NFL 26|Sports|U|Y|Y|B|EA Javelin anti-cheat blocks Linux|||L", "EA Sports NHL 26|Sports|U|Y|Y|N|No PC version|||L", "EA Sports PGA Tour|Sports|U|Y|Y|B|EA Javelin anti-cheat blocks Linux|||L", "EA Sports WRC|Racing|U|Y|Y|B|EA Javelin anti-cheat blocks Linux|||L", "F1 24|Racing|U|Y|Y|B|EA Javelin anti-cheat blocks Linux|||L", "F1 25|Racing|U|Y|Y|B|EA Javelin anti-cheat blocks Linux|||L", "Echo Generation 2|RPG|U|N|-|-||||L", "Egging On|Platformer|U|N|-|-||||L", "Far Cry 3|Shooter|U|N|-|-||||L", "Far Cry 3: Blood Dragon|Shooter|U|N|-|-||||L", "Far Cry 4|Shooter|U|Y|N|N||||L", "Far Cry Primal|Action|U|N|-|-||||L", "Far Cry 5|Shooter|U|Y|N|N||||L", "Fe|Adventure|U|N|-|-||||L", "Feeding Frenzy|Arcade|U|N|-|-||||L", "Feeding Frenzy 2|Arcade|U|N|-|-||||L", "Fight Night Champion|Sports|U|Y|N|N|No PC version|||L", "For the King II|Strategy RPG|U|Y|N|N|No crossplay announced on any platform||V|L", "Fortnite|Battle Royale|U|Y|Y|B|Not on Steam; Epic disables anti-cheat on Linux|||L", "Forza Horizon 6|Racing|U|Y|S|Y|Steam crossplay now; PS5 joins Jan 26 2027 with crossplay||V|L", "GRID Legends|Racing|U|Y|Y|Y|Crossplay all platforms|||L", "Grounded 2|Survival|U|Y|X|Y|Steam + Xbox crossplay (Game Preview)|||L", "Heavy Weapon|Arcade|U|N|-|-||||L", "Herdling|Adventure|U|N|-|-||||L", "Heretic + Hexen|Shooter|U|Y|?|?|No crossplay details published that I could find|||L", "Heroes of Might and Magic III|Strategy|U|N|-|-|PC only|||N", "Heroes of Might and Magic II|Strategy|U|N|-|-|PC only|||N", "Heroes of Might and Magic: Olden Era|Strategy|U|Y|X|Y|PC only; Steam version, no known anti-cheat block|||N", "High on Life 2|Shooter|U|N|-|-||||L", "Hungry Shark World|Arcade|U|N|-|-||||L", "Immortals of Aveum|Shooter|U|N|-|-||||L", "It Takes Two|Co-op Adventure|U|Y|N|N|Friend's Pass is same-platform|1426210||L", "Jade Empire: Special Edition|RPG|U|N|-|-|PC only|||N", "Junkster|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Keeper|Adventure|U|N|-|-||||L", "Kiln|Party Brawler|U|Y|?|?|No crossplay details published that I could find|||L", "Lost in Random|Adventure|U|N|-|-||||L", "Luna Abyss|Shooter|U|N|-|-||||L", "Madden NFL 25|Sports|U|Y|Y|B|EA Javelin anti-cheat blocks Linux|||L", "Marvel Cosmic Invasion|Brawler|U|Y|Y|Y|Full crossplay online co-op across all platforms||V|L", "Mass Effect 2|RPG|U|N|-|-||||L", "Mass Effect 3|RPG|U|N|-|-||||L", "Mass Effect Legendary Edition|RPG|U|N|-|-||1328670||L", "Mass Effect: Andromeda|RPG|U|Y|N|N||||L", "Medal of Honor: Airborne|Shooter|U|N|-|-||||L", "MIO: Memories in Orbit|Metroidvania|U|N|-|-||||L", "Mirror's Edge|Action|U|N|-|-||||L", "Mirror's Edge Catalyst|Action|U|N|-|-||||L", "Mixtape|Narrative|U|N|-|-||||L", "Monopoly Madness|Party|U|Y|?|?|No crossplay details published that I could find|||L", "Monsters Are Coming! Rock & Road|Strategy|U|N|-|-||||L", "Moonlighter 2: The Endless Vault|Action Roguelite|U|N|-|-||||L", "Need for Speed (2015)|Racing|U|Y|N|N||||L", "Need for Speed Heat|Racing|U|Y|Y|Y|Crossplay all platforms|1222680||L", "Need for Speed Hot Pursuit Remastered|Racing|U|Y|Y|Y|Crossplay all platforms|||L", "Need for Speed Most Wanted|Racing|U|Y|N|N||||L", "Need for Speed Payback|Racing|U|Y|N|N||||L", "Need for Speed Rivals|Racing|U|Y|N|N||||L", "Need for Speed Unbound|Racing|U|Y|Y|?|No crossplay details published that I could find|1846380||L", "New Monopoly|Board Game|U|Y|?|?|No crossplay details published that I could find|||L", "NHL 25|Sports|U|Y|Y|N|No PC version|||L", "NHL '94 Rewind|Sports|U|N|-|-||||L", "Ninja Gaiden 4|Action|U|N|-|-||||L", "OddBallers|Party|U|Y|?|?|No crossplay details published that I could find|||L", "Outbound|Survival|U|Y|?|?|No crossplay details published that I could find|||L", "Peggle|Puzzle|U|N|-|-||||L", "Peggle 2|Puzzle|U|N|-|-||||L", "Peggle Nights|Puzzle|U|N|-|-||||L", "Planet of Lana II|Adventure|U|N|-|-||||L", "Plants vs. Zombies|Tower Defense|U|N|-|-||||L", "Plants vs. Zombies Garden Warfare|Shooter|U|Y|N|N||||L", "Plants vs. Zombies: Battle for Neighborville|Shooter|U|Y|N|N||||L", "Plants vs. Zombies Garden Warfare 2|Shooter|U|Y|N|N||||L", "Plants vs. Zombies: Replanted|Tower Defense|U|N|-|-||||L", "Populous|Strategy|U|N|-|-|PC only|||N", "Populous II|Strategy|U|N|-|-|PC only|||N", "Populous: The Beginning|Strategy|U|N|-|-|PC only|||N", "PowerWash Simulator 2|Simulation|U|Y|N|Y|Crossplay is Xbox + PC (Steam/Epic/Windows) only; PS5 and Switch 2 separate||V|L", "Prince of Persia: The Lost Crown|Metroidvania|U|N|-|-||||L", "Quarantine Zone: The Last Check|Simulation|U|N|-|-||||L", "Rabbids Invasion|Party|U|N|-|-||||L", "Rabbids: Party of Legends|Party|U|N|-|-||||L", "Rayman Legends|Platformer|U|N|-|-||||L", "Relooted|Heist|U|N|-|-||||L", "Replaced|Action|U|N|-|-||||L", "Risk: Urban Assault|Board Game|U|Y|?|?|No crossplay details published that I could find|||L", "Roadside Research|Simulation|U|Y|?|?|Online co-op confirmed; crossplay not announced|||L", "Rocket League|Sports|U|Y|Y|Y|Anti-cheat works on Linux; delisted from Steam (existing Steam owners only)|252950|V|L", "Routine|Horror|U|N|-|-||||L", "Sea of Solitude|Adventure|U|N|-|-||||L", "Sid Meier's Alpha Centauri|Strategy|U|N|-|-|PC only|||N", "SimCity 3000 Unlimited|Simulation|U|N|-|-|PC only|||N", "SimCity 2000|Simulation|U|N|-|-|PC only|||N", "SimCity 4 Deluxe Edition|Simulation|U|N|-|-|PC only|||N", "Skate 3|Sports|U|N|-|-||||L", "skate.|Sports|U|Y|Y|B|EA anti-cheat blocks Linux||V|L", "Skull and Bones|Action|U|Y|Y|Y|BattlEye works on Linux|2853730|V|L", "Sledding Game|Party|U|Y|?|?|No crossplay details published that I could find|||L", "South Park: The Stick of Truth|RPG|U|N|-|-||||L", "Spore|Simulation|U|N|-|-|PC only|||N", "SSX|Sports|U|N|-|-||||L", "Star Wars Jedi: Fallen Order|Action|U|N|-|-||1172380||L", "Star Wars Jedi: Survivor|Action|U|N|-|-||1774580||L", "Star Wars Outlaws|Action|U|N|-|-||||L", "Star Wars Battlefront|Shooter|U|Y|N|N||||L", "Star Wars Battlefront II|Shooter|U|Y|N|N||1237950||L", "Star Wars: Squadrons|Space Combat|U|Y|Y|Y|Works on Linux (GamingOnLinux)|1222730|V|L", "Starlink: Battle for Atlas|Action|U|N|-|-||||L", "Starsand Island|Life Sim|U|?|?|?||||L", "Steep|Sports|U|Y|N|N||||L", "Subnautica 2|Survival|U|Y|X|Y|Early Access: Xbox + PC; Steam Deck Verified (verified)|1962700|V|L", "Super Lucky's Tale|Platformer|U|N|-|-||||L", "Super Mega Baseball 3|Sports|U|Y|N|N||||L", "Super Mega Baseball 4|Sports|U|Y|Y|Y|Crossplay all platforms|||L", "Tales of Kenzera: ZAU|Action|U|N|-|-||||L", "TerraTech Legion|Roguelite|U|Y|?|?|No crossplay details published that I could find|||L", "The Crew Motorfest|Racing|U|Y|Y|Y|BattlEye works on Linux|2698940|V|L", "The Crew 2|Racing|U|Y|Y|B|BattlEye broken on Linux||V|L", "The Outer Worlds 2|RPG|U|N|-|-||||L", "The Rogue Prince of Persia|Roguelite|U|N|-|-||||L", "The Saboteur|Action|U|N|-|-||||L", "The Settlers: New Allies|Strategy|U|Y|N|N||||L", "The Sims|Simulation|U|N|-|-|PC only|||N", "The Sims 2|Simulation|U|N|-|-|PC only|||N", "The Sims 3|Simulation|U|N|-|-|PC only|||N", "The Sims 4|Simulation|U|N|-|-||1222670||L", "Titanfall 2|Shooter|U|Y|N|N||1237970||L", "Tom Clancy's Ghost Recon Breakpoint|Shooter|U|Y|N|N||||L", "Tom Clancy's The Division|Shooter|U|Y|N|N||||L", "Tom Clancy's Rainbow Six Extraction|Shooter|U|Y|Y|B|BattlEye not enabled for Linux|||L", "Trackmania Turbo|Racing|U|N|-|-||||L", "Transference|Puzzle|U|N|-|-||||L", "Trials Fusion|Racing|U|N|-|-||||L", "Trials of the Blood Dragon|Racing|U|N|-|-||||L", "Trials Rising|Racing|U|Y|N|N||||L", "UFC 4|Sports|U|Y|N|N|No PC version|||L", "UFC 5|Sports|U|Y|N|N|No PC version|||L", "Ultimate Sheep Raccoon|Party|U|Y|?|?|Online co-op confirmed; crossplay not announced|||L", "UNO|Card|U|Y|?|?|No crossplay details published that I could find|||L", "Unravel|Puzzle Platformer|U|N|-|-||||L", "Unravel Two|Puzzle Platformer|U|N|-|-|Local co-op only|||L", "Valiant Hearts: The Great War|Adventure|U|N|-|-||||L", "Vampire Crawlers|Roguelite|U|N|-|-||||L", "Void/Breaker|Shooter Roguelite|U|N|-|-|Single-player (verified)||V|L", "Watch Dogs|Action|U|N|-|-||||L", "Wheel of Fortune|Party|U|N|-|-||||L", "Wild Hearts|Action|U|Y|Y|Y|Crossplay all platforms|||L", "Young Suns|Strategy|U|Y|?|?|Co-op for up to 4 (Xbox Wire); crossplay not announced||V|L", "ZOMBI|Horror|U|N|-|-||||L", "Zuma|Puzzle|U|N|-|-||||L", "Zuma's Revenge!|Puzzle|U|N|-|-||||L", "Buckshot Roulette|Party|U|?|?|?|Added July 2026|||L", "Gears of War: Reloaded|Shooter|P|Y|Y|Y|Crossplay all platforms; Steam Deck Verified (verified)||V|L", "Tamashika|Action|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Ascend to Zero|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "PBA Pro Bowling 2026|Sports|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Denshattack!|Action|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Mavrix by Matt Jones|Sports|U|Y|?|?|Added July 2026; crossplay not announced|||L", "FixForce|Simulation|U|Y|?|?|Added July 2026; crossplay not announced|||L", "Fogpiercer|Strategy|U|N|-|-|PC only|||N", "The Planet Crafter|Survival|U|Y|N|N|Online co-op up to 10; Co-Optimus lists no cross-platform play||V|L", "Shift at Midnight|Horror|U|Y|?|?|Online co-op for 3 players (Xbox Wire); crossplay not announced||V|L", "Tears of Metal|Action|U|Y|X|?|PC only; crossplay not announced|||N", "Hell is Us|Action|U|N|-|-||||L", "Halo: Campaign Evolved|Shooter|U|Y|Y|Y|Full crossplay incl. Steam|||L", "Mistfall Hunter|Extraction ARPG|U|Y|Y|Y|Full crossplay; anti-cheat works on Linux||V|L", "Corsair Cove|Unknown|U|N|-|-|PC only; No online multiplayer listed in Xbox's announcement|||N", "Beast of Reincarnation|Action RPG|U|N|-|-||||L", "Date Everything!|Dating Sim|U|N|-|-||||L", "Cricket 26|Sports|U|Y|?|?|No crossplay details published that I could find|||L", "Sandustry|Sandbox|U|N|-|-|PC only|||N", "Vapor World: Over the Mind|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Blood Dungeon|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Resonance: A Plague Tale Legacy|Adventure|U|N|-|-||||L", "Shelldiver|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "SpeedRunners 2: King of Speed|Platformer|U|Y|Y|Y|Crossplay PC/PS5/Xbox/Switch; no known Linux anti-cheat block|||L", "Call of Duty: Black Ops Cold War|Shooter|P|Y|Y|Y|Battle.net only (not on Steam); GamingOnLinux lists it as working on Linux|||L", "The Royal Writ|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Virtua Fighter 5 R.E.V.O. World Stage|Fighting|U|Y|Y|Y|Anti-cheat works on Linux per GamingOnLinux|||L", "RuneScape: Dragonwilds|Survival|P|Y|Y|Y|Crossplay PC/PS5/Xbox/Switch 2; no known Linux anti-cheat block|||L", "Kernel Hearts|Unknown|U|Y|?|?|Online co-op confirmed; crossplay not announced|||L", "Shape of Dreams|Action Roguelite|U|Y|N|N|4-player online co-op; Co-Optimus lists no cross-platform play||V|L", "Dune: Awakening|Survival MMO|U|Y|N|N|Only Xbox console + Xbox PC app play together; Steam and PS5 separate (verified)|1172710|V|Y", "Well Dweller|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Mad King Redemption|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Minecraft Dungeons II|Action RPG|U|Y|Y|Y|Crossplay incl. Steam; no known Linux anti-cheat block|||L", "Gears of War: E-Day|Shooter|U|Y|X|?|Xbox console exclusive, no PS5 (verified); Steam Deck listed Unsupported; No crossplay details published that I could find||V|L", "Echo Weaver|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Forever Ago|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Neon Abyss 2|Roguelite|U|?|?|?||||L", "Battlefield 6|Shooter|U|Y|Y|B|EA Javelin anti-cheat blocks Linux (verified)|2807960|V|L", "Deep Dish Dungeon|Unknown|U|Y|?|?|Online co-op confirmed; crossplay not announced|||L", "Valor Mortis|Shooter|U|N|-|-||||L", "Bluey's Happy Snaps|Family|U|N|-|-||||L", "Chained Beasts|Unknown|U|Y|?|?|Online co-op confirmed; crossplay not announced|||L", "Beyond These Stars|Unknown|U|?|?|?|PC only|||N", "Dodo Duckie|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Scramble Knights Online|Action RPG|U|Y|X|Y|Steam + Xbox crossplay; EAC works on Linux||V|L", "The Séance of Blake Manor|Mystery|U|N|-|-||||L", "Final Fantasy VII Remake Intergrade|RPG|U|N|-|-||1462040||L", "Mouthwashing|Horror|U|N|-|-||||L", "Terrible Lizards|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "Gravhounds|Co-op Action|U|Y|X|N|Game Preview on Xbox + Xbox PC app only (verified)||V|N", "Pit of Goblin|Unknown|U|Y|?|?|Online co-op confirmed; crossplay not announced|||L", "Escape Academy 2: Back 2 School|Puzzle|U|Y|?|?|Online co-op confirmed; crossplay not announced|||N", "Firefighting Simulator: Ignite|Simulation|U|Y|Y|Y|4-player co-op with crossplay PC/PS5/Xbox||V|L", "Football Manager 27|Sports|U|N|-|-||||L", "Tanuki: Pon's Summer|Adventure|U|N|-|-||||L", "Warhammer Survivors|Roguelite|U|?|?|?||||L", "Hope in the City|Unknown|U|N|-|-|No online multiplayer listed in Xbox's announcement|||N", "Thronefall|Strategy|U|N|-|-|No online multiplayer listed in Xbox's announcement|||L", "John Carpenter's Toxic Commando|Shooter|U|Y|Y|Y|Full crossplay incl. Steam; no known Linux anti-cheat block|||L", "PAW Patrol: Dino World|Family|U|N|-|-||||N", "Arkheron|Action PvP|U|Y|Y|?|Crossplay Steam/PS5/Xbox, Early Access (verified); No crossplay details published that I could find||V|L", "Hela: Of Mice & Magic|Co-op Adventure|U|Y|?|?|Added Dec 1 2026; crossplay not announced|||L", "Motorslice|Action|U|N|-|-||||L", "Sniper Ghost Warrior Contracts 2|Shooter|U|N|-|-||||L", "The Outlast Trials|Horror|U|Y|Y|Y|EAC works on Linux; Steam Deck Verified|1304930||L", "2XKO|Fighting|S|Y|Y|B|Crossplay per Wikipedia's crossplay table; Riot Vanguard anti-cheat blocks Linux||V|?", "Aliens: Fireteam Elite|Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Apex Legends|Battle Royale|S|Y|Y|B|Crossplay per Wikipedia's crossplay table; EA dropped Linux/Steam Deck support (anti-cheat) in 2024|1172470|V|?", "ARC Raiders|Extraction Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; Anti-cheat works on Linux (GamingOnLinux)|1808500|V|?", "Assetto Corsa Competizione|Racing|S|Y|Y|N|Crossplay per Wikipedia's crossplay table; Console crossplay only; PC separate||V|?", "Back 4 Blood|Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; EAC works on Linux|924970|V|?", "Black Desert|MMORPG|S|Y|Y|N|Crossplay per Wikipedia's crossplay table; Console crossplay only; PC separate||V|?", "Borderlands 3|Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table|397540|V|?", "Breakers Collection|Fighting|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Crash Drive 3|Racing|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Destiny 2|Shooter|S|Y|Y|B|Crossplay per Wikipedia's crossplay table; BattlEye blocks Linux|1085660|V|?", "Disney Speedstorm|Racing|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux||V|?", "Dragon Quest Builders 2|Sandbox|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Faeria|Card|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Fall Guys|Party|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; EAC works on Linux|1097150|V|?", "Final Fantasy XIV Online|MMORPG|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; Works on Linux via Steam/XIVLauncher|39210|V|?", "Guilty Gear -Strive-|Fighting|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table|1384160|V|?", "HELLDIVERS 2|Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; Anti-cheat works on Linux (GamingOnLinux)|553850|V|?", "Hunt: Showdown 1896|Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; EAC works on Linux|594650|V|?", "Insurgency: Sandstorm|Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; EAC works on Linux|581320|V|?", "Just Dance|Rhythm|S|Y|Y|N|Crossplay per Wikipedia's crossplay table; No PC version||V|?", "The King of Fighters XV|Fighting|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table|1498570|V|?", "LEGO Party!|Party|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Marvel Rivals|Hero Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; NetEase anti-cheat runs on Steam Deck/Linux|2767030|V|?", "Matchpoint: Tennis Championships|Sports|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Mortal Kombat 11|Fighting|S|Y|Y|N|Crossplay per Wikipedia's crossplay table; Console crossplay only (PS5 + Xbox Series)|976310|V|?", "Operation: Tango|Co-op Adventure|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Overcooked! All You Can Eat|Party|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table|1243830|V|?", "Paladins|Hero Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; EAC works on Linux|444090|V|?", "Phantasy Star Online 2: New Genesis|MMORPG|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; Works on Linux (GamingOnLinux)||V|?", "PUBG: Battlegrounds|Battle Royale|S|Y|Y|N|Crossplay per Wikipedia's crossplay table; Console crossplay only; PC separate (and BattlEye blocks Linux)|578080|V|?", "Power Rangers: Battle for the Grid|Fighting|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Project Winter|Social Deduction|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table|774861|V|?", "Realm Royale Reforged|Battle Royale|S|Y|Y|B|Crossplay per Wikipedia's crossplay table; EAC broken on Linux (GamingOnLinux)||V|?", "Rec Room|Social|S|Y|Y|?|Crossplay per Wikipedia's crossplay table||V|?", "Roblox|Sandbox|S|Y|Y|B|Crossplay per Wikipedia's crossplay table; Roblox's Hyperion anti-cheat blocks Wine/Proton||V|?", "Rogue Company|Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; EAC works on Linux|1474680|V|?", "SMITE|MOBA|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; EAC works on Linux|386360|V|?", "Sonic Racing: CrossWorlds|Racing|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Spacelords|Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Spelunky 2|Platformer|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table|418530|V|?", "Street Fighter 6|Fighting|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table|1364780|V|?", "Super Animal Royale|Battle Royale|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table|843380|V|?", "Tannenberg|Shooter|S|Y|Y|N|Crossplay per Wikipedia's crossplay table; Console crossplay only||V|?", "TEKKEN 8|Fighting|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table|1778820|V|?", "Tetris Effect: Connected|Puzzle|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table|1003590|V|?", "Unrailed!|Party|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table|1016920|V|?", "Verdun|Shooter|S|Y|Y|N|Crossplay per Wikipedia's crossplay table; Console crossplay only||V|?", "Wargroove|Strategy|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Warface|Shooter|S|Y|Y|B|Crossplay per Wikipedia's crossplay table; Anti-cheat broken on Linux (GamingOnLinux)||V|?", "Wildgate|Shooter|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table; EAC works on Linux; left Game Pass Oct 2026||V|?", "Windjammers 2|Sports|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "World of Tanks Modern Armor|Vehicle Combat|S|Y|Y|N|Crossplay per Wikipedia's crossplay table; Console crossplay only; PC is a separate game||V|?", "World of Warships: Legends|Vehicle Combat|S|Y|Y|N|Crossplay per Wikipedia's crossplay table; Console only||V|?", "Worms Rumble|Party|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Yu-Gi-Oh! Master Duel|Card|S|Y|Y|Y|Crossplay per Wikipedia's crossplay table||V|?", "Grand Theft Auto Online|Action|S|Y|N|N|No crossplay; PS5 and Xbox separate|271590||?", "Grand Theft Auto V|Action|S|Y|N|N|No crossplay|271590||?", "Red Dead Redemption 2 (Red Dead Online)|Action|S|Y|N|N|No crossplay|1174180||?", "NBA 2K27|Sports|S|Y|Y|N|PS5/Xbox Series crossplay in most modes; PC separate|||?", "NBA 2K26|Sports|S|Y|Y|N|PS5/Xbox Series crossplay in most modes; PC separate|||?", "EA SPORTS Madden NFL 27|Sports|S|Y|Y|B|EA Javelin anti-cheat blocks Linux|||?", "EA SPORTS College Football 27|Sports|S|Y|Y|N|No PC version|||?", "EA SPORTS FC 27|Sports|S|Y|Y|B|EA Javelin anti-cheat blocks Linux|||?", "MLB The Show 26|Sports|S|Y|Y|N|Crossplay PS5/Xbox/Switch; no PC version|||?", "ELDEN RING|Action RPG|S|Y|N|N|No crossplay|1245620||?", "ELDEN RING NIGHTREIGN|Action RPG|S|Y|N|N|No crossplay|||?", "Monster Hunter Wilds|Action RPG|S|Y|Y|Y|Crossplay PS5/Xbox/Steam|2246340||?", "Borderlands 4|Shooter|S|Y|Y|Y|Crossplay via SHiFT|1285190||?", "Tiny Tina's Wonderlands|Shooter|S|Y|Y|Y|Crossplay via SHiFT|1286680||?", "Baldur's Gate 3|RPG|S|Y|Y|Y|Crossplay added in Patch 8|1086940||?", "Split Fiction|Co-op Adventure|S|Y|Y|Y|Friend's Pass crossplay PS5/Xbox/PC|2001120||?", "Phasmophobia|Horror|S|Y|Y|Y|Crossplay all platforms|739630||?", "Rust Console Edition|Survival|S|Y|Y|N|Console crossplay only; PC is separate|252490||?", "Conan Exiles|Survival|S|Y|N|N|No crossplay|440900||?", "Warframe|Shooter|S|Y|Y|Y|Crossplay all platforms|230410||?", "Path of Exile 2|Action RPG|S|Y|Y|Y|Crossplay PC/consoles|2694490||?", "Ready or Not|Shooter|S|Y|Y|Y|Crossplay PC/PS5/Xbox; PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|1144200||?", "PAYDAY 3|Shooter|S|Y|Y|Y|Crossplay all platforms; PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|1272080||?", "Killing Floor 3|Shooter|S|Y|Y|Y|Crossplay PS5/Xbox/PC; EAC works on Linux|1430190||?", "The Texas Chain Saw Massacre|Horror|S|Y|Y|Y|EAC works on Linux|1433140||?", "Evil Dead: The Game|Horror|S|Y|Y|B|EAC broken on Linux (GamingOnLinux)|||?", "Killer Klowns from Outer Space: The Game|Horror|S|Y|Y|Y|Anti-cheat works on Linux|||?", "Predator: Hunting Grounds|Horror|S|Y|Y|B|EAC works on Linux; GamingOnLinux (Dec 2026): anti-cheat broken on Linux|||?", "Sker Ritual|Shooter|S|Y|Y|Y|PS5 crossplay added by patch|||?", "Stumble Guys|Party|S|Y|Y|Y|Crossplay incl. mobile; PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|1677740||?", "Party Animals|Party|S|Y|Y|Y|PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|1260320||?", "eFootball|Sports|S|Y|Y|Y|PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|1665460||?", "Hot Wheels Unleashed 2 - Turbocharged|Racing|S|Y|Y|Y|EAC works on Linux|2051120||?", "MotoGP 26|Racing|S|Y|Y|Y|EAC works on Linux|||?", "DRAGON BALL FighterZ|Fighting|S|Y|Y|B|EAC broken on Linux (GamingOnLinux)|678950||?", "DRAGON BALL: Sparking! ZERO|Fighting|S|Y|N|N|No crossplay|1790600||?", "DRAGON BALL XENOVERSE 2|Fighting|S|Y|N|N|No crossplay; left Game Pass Nov 2026|454650||?", "Fatal Fury: City of the Wolves|Fighting|S|Y|Y|Y|PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?", "Granblue Fantasy Versus: Rising|Fighting|S|Y|Y|Y||2157560||?", "WWE 2K26|Sports|S|Y|N|N|No crossplay|||?", "Delta Force|Shooter|S|Y|Y|B|ACE anti-cheat: Steam Deck only, desktop Linux blocked|2507950||?", "Marathon|Extraction Shooter|S|Y|Y|B|BattlEye broken on Linux (GamingOnLinux)|3065800||?", "Arma Reforger|Shooter|S|Y|Y|Y|BattlEye works on Linux|1874880||?", "Trackmania|Racing|S|Y|Y|Y|Crossplay PC/consoles|2225070||?", "Sid Meier's Civilization VII|Strategy|S|Y|Y|Y|Crossplay all platforms|1295660||?", "Sniper Elite 5|Shooter|S|Y|Y|Y|EAC works on Linux|1029690||?", "Sniper Elite: Resistance|Shooter|S|Y|Y|Y|Left Game Pass July 2026|||?", "Outriders|Shooter|S|Y|Y|Y|EAC works on Linux|680420||?", "Lords of the Fallen|Action RPG|S|Y|Y|Y|EAC works on Linux|1501750||?", "Moving Out 2|Party|S|Y|Y|Y|Left Game Pass Nov 2026|||?", "Ghostbusters: Spirits Unleashed|Horror|S|Y|Y|Y|PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?", "Wuthering Waves|Action RPG|S|Y|Y|Y|ACE works on Linux (GamingOnLinux); free-to-play|3513350||?", "Deep Rock Galactic|Shooter|S|Y|N|N|Steam, Xbox and PlayStation are separate; left Game Pass Oct 2026|548430||?", "ARK: Survival Evolved|Survival|S|Y|N|N|PS and Xbox separate|346110||?", "Path of Exile|Action RPG|S|Y|N|N|Console realms separate from PC|238960||?", "PGA TOUR 2K25|Sports|S|Y|Y|?||||?", "LEGO 2K Drive|Racing|S|Y|Y|?||||?", "Crossout|Vehicle Combat|S|Y|Y|Y|EAC works on Linux|386180||?", "Blightbound|Action RPG|S|Y|Y|Y|Crossplay PC/PS4/Xbox (Windows Central list); PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?", "Embr|Party|S|Y|Y|Y|Crossplay PC/PS/Xbox (Windows Central list); PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?", "Hood: Outlaws & Legends|Action|S|Y|Y|Y|Crossplay PC/PS/Xbox (Windows Central list); PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?", "NERF Legends|Shooter|S|Y|Y|Y|Crossplay PC/PS/Xbox (Windows Central, Push Square); PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?", "Secret Neighbor|Social Deduction|S|Y|Y|Y|Crossplay PC/PS4/Xbox/Switch (Windows Central, Push Square); PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|859570||?", "Arkanoid - Eternal Battle|Arcade|S|Y|Y|Y|Crossplay PC/PS/Xbox/Switch (Push Square); PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?", "Deceive Inc.|Shooter|S|Y|Y|Y|Crossplay PC/PS5/Xbox (Push Square); PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?", "Just Die Already|Action|S|Y|Y|Y|Crossplay PC/PS4/Xbox/Switch (Push Square); PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?", "Suicide Squad: Kill the Justice League|Shooter|S|Y|Y|Y|Crossplay PC/PS5/Xbox (Push Square); live service ended, online still up; PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?", "THRONE AND LIBERTY|MMORPG|S|Y|Y|Y|Crossplay PC/PS5/Xbox|2429640||?", "Off The Grid|Battle Royale|S|Y|Y|Y|Crossplay PC/PS5/Xbox|||?", "Predecessor|MOBA|S|Y|Y|Y|Crossplay all platforms|961200||?", "MORDHAU|Action|S|Y|Y|Y|Crossplay PC/PS5/Xbox|629760||?", "Path of Titans|Survival|S|Y|Y|Y|Crossplay PC/consoles|||?", "SPLITGATE: Arena Reloaded|Shooter|S|Y|Y|Y|Crossplay all platforms|||?", "Exoprimal|Shooter|S|Y|Y|Y|Crossplay PC/PS/Xbox|1286320||?", "MY HERO ULTRA RUMBLE|Battle Royale|S|Y|Y|Y|Crossplay all platforms|||?", "Vigor|Shooter|S|Y|Y|?|Xbox/PS crossplay|||?", "Remnant II|Shooter|S|Y|Y|Y|CrossplayGames: crossplay; full PC/PS5/Xbox crossplay|1282100||?", "Gotham Knights|Action|S|Y|N|?|No PS5 crossplay; Xbox/PC crossplay added Sept 2023|1496790|V|?", "We Were Here Forever|Puzzle|S|Y|Y|Y|CrossplayGames: crossplay PC/PS/Xbox|||?", "Gloomhaven|Strategy|S|Y|Y|Y|CrossplayGames: crossplay PC/consoles|||?", "Tribes of Midgard|Survival|S|Y|N|Y|Xbox crossplays with Steam/Epic only; PlayStation separate||V|?", "AEW: Fight Forever|Fighting|S|Y|N|N|No crossplay between platforms (cross-gen only)||V|?", "Ultimate Chicken Horse|Party|S|Y|Y|Y|CrossplayGames: crossplay all platforms; native Linux|386940||?", "Rubber Bandits|Party|S|Y|Y|Y|CrossplayGames: crossplay; PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?", "Valheim|Survival|S|Y|X|Y|Not on PS5; crossplay Xbox/PC incl. Steam (native Linux)|892970||?", "Wo Long: Fallen Dynasty|Action RPG|S|Y|N|N|CrossplayGames: platform-family crossplay only (Xbox/PC MS Store, PS4/PS5)|1448440||?", "Dying Light 2 Stay Human|Action|S|Y|N|?|CrossplayGames: crossplay within platform families only|534380||?", "SD Gundam Battle Alliance|Action|S|Y|N|N|Xbox crossplays with Windows PC only; PlayStation separate|824550|V|?", "Call of Duty: Black Ops III|Shooter|S|Y|N|N|No Xbox/PS crossplay (cross-gen only)|311210||?", "Monster Hunter Rise|Action RPG|S|Y|N|N|Crossplay Xbox/Windows Store only|1446780||?", "Gunfire Reborn|Shooter|S|Y|Y|Y|CrossplayGames: crossplay PC/PS/Xbox/Switch|1217060||?", "Generation Zero|Shooter|S|Y|N|?|CrossplayGames: crossplay Xbox/PC only|704270||?", "The Ascent|Action RPG|S|Y|N|?|CrossplayGames: crossplay Xbox/PC only|979690||?", "Armello|Strategy|S|Y|?|?|CrossplayGames: crossplay|290340||?", "Aragami 2|Stealth|S|Y|Y|Y|CrossplayGames: crossplay PC/PS/Xbox|1152300||?", "Skyclimbers|Action|S|Y|?|?|CrossplayGames: crossplay|||?", "Hellpoint|Action RPG|S|Y|?|?|CrossplayGames: crossplay|||?", "Elemental War 2|Strategy|S|Y|?|?|CrossplayGames: crossplay|||?", "Mad Streets|Party|S|Y|?|?|CrossplayGames: crossplay|||?", "Space Engineers|Sandbox|S|Y|Y|Y|Full crossplay PC/PS5/Xbox|244850|V|?", "Craftopia|Sandbox|S|Y|X|Y|Not on PS5; crossplay Xbox/Windows/Steam (CrossplayGames)|1307550|V|?", "Remnant: From the Ashes|Shooter|S|Y|?|?|CrossplayGames: crossplay|617290||?", "Drake Hollow|Survival|S|Y|X|?|Not on PS5; CrossplayGames: crossplay Xbox/PC|||?", "Dungeons & Dragons: Dark Alliance|Action RPG|S|Y|Y|Y|CrossplayGames: crossplay PC/PS/Xbox; PC crossplay; no Linux anti-cheat blocker listed by GamingOnLinux|||?"];
+const TIER_NAME = {E:"Game Pass Essential",P:"Game Pass Premium",U:"Game Pass Ultimate",S:"Xbox Store"};
+const PS5_LABEL = {Y:"Yes",N:"No",X:"Not on PS5",S:"Coming",'?':"?",'-':"—"};
+const LNX_LABEL = {Y:"Yes",N:"No",B:"Blocked",'?':"?",'-':"—"};
+const RANK = {Y:0,S:1,L:1,B:2,'?':3,N:4,X:5,'-':6};
+const CLOUD_LABEL = {Y:"Yes",L:"Likely",N:"No","?":"If owned?"};
+const TRANK = {E:0,P:1,U:2,S:3};
+const games = RAW.map(l => {
+  const [title,genre,tier,mp,ps5,lnx,note,steam,v,cloud] = l.split("|");
+  return {title,genre,tier,mp,ps5,lnx,note,steam,v:v==="V",cloud};
+});
+const $ = id => document.getElementById(id);
+const state = {sort:"title"};
+const norm = s => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[™®©]/g,"").replace(/&/g,"and").replace(/[^a-z0-9]+/g," ").trim();
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+
+[...new Set(games.map(g=>g.genre))].sort().forEach(g=>{const o=document.createElement("option");o.value=g;o.textContent=g;$("fGenre").appendChild(o)});
+
+function pill(code,map){
+  if(code==="-") return `<span class="pill p-D">—</span>`;
+  return `<span class="pill p-${code==="?"?"Q":code}">${map[code]}</span>`;
+}
+function initials(t){return t.replace(/[^A-Za-z0-9 ]/g,"").split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()}
+function hue(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h}
+function links(g){
+  const q=encodeURIComponent(g.title);
+  const steam=g.steam?`https://store.steampowered.com/app/${g.steam}/`:`https://store.steampowered.com/search/?term=${q}`;
+  return `<div class="links"><a href="${steam}" target="_blank" rel="noopener">Steam</a><a href="https://store.playstation.com/en-us/search/${q}" target="_blank" rel="noopener">PlayStation</a><a href="https://www.xbox.com/en-US/search/results/games?q=${q}" target="_blank" rel="noopener">Xbox</a></div>`;
+}
+
+const PICKS = {
+  all:{ps5:"",lnx:"",any:false},
+  ps5:{ps5:"Y",lnx:"",any:false},
+  lnx:{ps5:"",lnx:"Y",any:false},
+  both:{ps5:"Y",lnx:"Y",any:false},
+  any:{ps5:"",lnx:"",any:true},
+};
+function syncPicks(){
+  const cur={ps5:$("fPS5").value,lnx:$("fLNX").value,any:$("fAny").checked};
+  document.querySelectorAll(".pick").forEach(b=>{const p=PICKS[b.dataset.pick];b.setAttribute("aria-pressed",String(p.ps5===cur.ps5&&p.lnx===cur.lnx&&p.any===cur.any))});
+}
+document.querySelectorAll(".pick").forEach(b=>b.addEventListener("click",()=>{
+  const p=PICKS[b.dataset.pick]; $("fPS5").value=p.ps5; $("fLNX").value=p.lnx; $("fAny").checked=p.any; render();
+}));
+
+function base(ignorePick){
+  const cl=$("fCloud").value, q=norm($("q").value), gen=$("fGenre").value, mp=$("fMP").value, t=$("fTier").value, v=$("fV").checked;
+  return games.filter(g=>{
+    if(q && !norm(g.title+" "+g.genre+" "+g.note).includes(q)) return false;
+    if(gen && g.genre!==gen) return false;
+    if(mp && g.mp!==mp) return false;
+    if(t==="S"){ if(g.tier!=="S") return false; }
+    else if(t && (g.tier==="S" || TRANK[g.tier] > TRANK[t])) return false;
+    if(v && !g.v) return false;
+    if(cl && !cl.includes(g.cloud)) return false;
+    return true;
+  });
+}
+const viaLinux = g => g.lnx==="Y" || g.cloud==="Y" || g.cloud==="L";
+function filtered(){
+  const p=$("fPS5").value, l=$("fLNX").value, any=$("fAny").checked;
+  return base().filter(g=>(!p||g.ps5===p)&&(!l||g.lnx===l)&&(!any||viaLinux(g))).sort((a,b)=>{
+    const k=state.sort;let r=0;
+    if(k==="ps5") r=RANK[a.ps5]-RANK[b.ps5];
+    else if(k==="lnx") r=RANK[a.lnx]-RANK[b.lnx];
+    else if(k==="cloud") r=RANK[a.cloud]-RANK[b.cloud];
+    else if(k==="tier") r=TRANK[a.tier]-TRANK[b.tier];
+    else if(k==="genre") r=a.genre.localeCompare(b.genre);
+    return r||a.title.localeCompare(b.title);
+  });
+}
+
+function card(g){
+  const art=$("fArt").checked;
+  const extra=g.mp==="N"?"No online multiplayer":g.mp==="?"?"Multiplayer not confirmed":"";
+  return `<article class="card">
+    ${art?`<div class="cover" data-i="${games.indexOf(g)}" style="background:linear-gradient(135deg,hsl(${hue(g.title)} 45% 22%),hsl(${(hue(g.title)+40)%360} 40% 10%))">${initials(g.title)}</div>`:""}
+    <div class="body">
+      <h3 class="title">${esc(g.title)}${g.v?'<span class="v" title="Checked against a December 2026 source">✓</span>':""}</h3>
+      <div class="meta">${esc(g.genre)}, ${TIER_NAME[g.tier]}</div>
+      <dl class="status">
+        <dt>PS5</dt><dd>${pill(g.ps5,PS5_LABEL)}</dd>
+        <dt>Linux on Steam</dt><dd>${pill(g.lnx,LNX_LABEL)}</dd>
+        <dt>Xbox Cloud</dt><dd>${pill(g.cloud,CLOUD_LABEL)}</dd>
+      </dl>
+      ${g.note||extra?`<div class="note">${esc([g.note,extra].filter(Boolean).join(". "))}</div>`:""}
+      ${links(g)}
+    </div>
+  </article>`;
+}
+
+function render(){
+  syncPicks();
+  const b=base(), list=filtered();
+  $("n-all").textContent=b.length;
+  $("n-ps5").textContent=b.filter(g=>g.ps5==="Y").length;
+  $("n-lnx").textContent=b.filter(g=>g.lnx==="Y").length;
+  $("n-both").textContent=b.filter(g=>g.ps5==="Y"&&g.lnx==="Y").length;
+  $("n-any").textContent=b.filter(viaLinux).length;
+  $("rows").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">No games match these filters. Try a different pick or press Reset.</div>`;
+  $("stats").innerHTML = `<span class="count"><b>${list.length}</b>games</span>
+    <span><b>${list.filter(g=>g.ps5==="Y").length}</b>with PS5</span>
+    <span><b>${list.filter(g=>g.lnx==="Y").length}</b>on Linux via Steam</span>
+    <span><b>${list.filter(viaLinux).length}</b>on Linux via Steam or Cloud</span>`;
+  if($("fArt").checked) observeCovers();
+}
+
+["q","fGenre","fMP","fPS5","fLNX","fCloud","fTier","fV","fArt"].forEach(id=>$(id).addEventListener("input",render));
+$("sortSel").addEventListener("input",e=>{state.sort=e.target.value;render()});
+$("moreBtn").addEventListener("click",e=>{const o=$("filters").classList.toggle("open");e.target.setAttribute("aria-expanded",String(o));e.target.textContent=o?"Fewer filters":"More filters"});
+$("resetBtn").addEventListener("click",()=>{
+  ["q","fGenre","fTier","fPS5","fLNX","fCloud"].forEach(id=>$(id).value="");
+  $("fMP").value="Y"; $("sortSel").value="title"; state.sort="title";
+  $("fAny").checked=false; $("fV").checked=false; $("fArt").checked=true; render();
+});
+$("csvBtn").addEventListener("click",()=>{
+  const q=s=>`"${String(s).replace(/"/g,'""')}"`;
+  const rows=[["Title","Genre","Where","Online MP","PS5 crossplay","Linux/Steam crossplay","Xbox Cloud","Checked","Notes"]].concat(
+    filtered().map(g=>[g.title,g.genre,TIER_NAME[g.tier],g.mp,PS5_LABEL[g.ps5],LNX_LABEL[g.lnx],CLOUD_LABEL[g.cloud],g.v?"yes":"",g.note]));
+  const blob=new Blob([rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="crossplay-finder.csv";a.click();
+});
+
+const xboxArt = new Map();
+const artCache = new Map();
+let xboxReady = null;
+function timeout(p,ms){return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),ms))])}
+async function loadXbox(){
+  const lists=["f6f1f99f-9b49-4ccd-b3bf-4d9767a77f5e","fdd9e2a7-0fee-49f6-ad69-4354098401ff","29a81209-df6f-41fd-a528-2ae6b91f719c"];
+  const ids=new Set();
+  for(const id of lists){
+    try{
+      const r=await timeout(fetch(`https://catalog.gamepass.com/sigls/v2?id=${id}&language=en-us&market=US`),8000);
+      const j=await r.json(); j.forEach(x=>x.id&&ids.add(x.id));
+    }catch(e){}
+  }
+  const all=[...ids];
+  for(let i=0;i<all.length;i+=20){
+    try{
+      const r=await timeout(fetch(`https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds=${all.slice(i,i+20).join(",")}&market=US&languages=en-us`),10000);
+      const j=await r.json();
+      (j.Products||[]).forEach(p=>{
+        const lp=(p.LocalizedProperties||[])[0]; if(!lp) return;
+        const imgs=lp.Images||[];
+        const pick=imgs.find(x=>x.ImagePurpose==="Poster")||imgs.find(x=>x.ImagePurpose==="BoxArt")||imgs.find(x=>x.ImagePurpose==="BrandedKeyArt");
+        if(pick) xboxArt.set(norm(lp.ProductTitle), (pick.Uri.startsWith("//")?"https:":"")+pick.Uri);
+      });
+    }catch(e){}
+  }
+}
+function findXbox(t){
+  const n=norm(t); if(xboxArt.has(n)) return xboxArt.get(n);
+  if(n.length<5) return null;
+  for(const [k,v] of xboxArt){ if(k.startsWith(n+" ")||n.startsWith(k+" ")) return v; }
+  return null;
+}
+function setImg(el,urls,next){
+  if(!urls.length){ if(next) next(); return; }
+  const img=new Image(); img.alt="";
+  img.onload=()=>{el.textContent="";el.appendChild(img)};
+  img.onerror=()=>setImg(el,urls.slice(1),next);
+  img.src=urls[0];
+}
+async function xboxCover(el,g){
+  await xboxReady;
+  const x=findXbox(g.title); if(x) return setImg(el,[x]);
+  try{
+    const r=await timeout(fetch(`https://displaycatalog.mp.microsoft.com/v7.0/productFamilies/autosuggest?market=US&languages=en-us&productFamilyNames=Games&query=${encodeURIComponent(g.title)}`),8000);
+    const j=await r.json();
+    const s=((j.ResultSets||[])[0]||{}).Suggests||[];
+    const n=norm(g.title);
+    const hit=s.find(x=>norm(x.Title||"")===n)||s.find(x=>{const k=norm(x.Title||"");return k.startsWith(n)||n.startsWith(k)})||s[0];
+    if(hit&&hit.ImageUrl) setImg(el,[(hit.ImageUrl.startsWith("//")?"https:":"")+hit.ImageUrl]);
+  }catch(e){}
+}
+function resolveCover(el){
+  const g=games[+el.dataset.i]; if(!g) return;
+  const urls=g.steam?[`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.steam}/header.jpg`,`https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${g.steam}/header.jpg`,`https://cdn.cloudflare.steamstatic.com/steam/apps/${g.steam}/header.jpg`]:[];
+  setImg(el,urls,()=>xboxCover(el,g));
+}
+let io=null;
+function observeCovers(){
+  if(io) io.disconnect();
+  io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);resolveCover(e.target)}}),{rootMargin:"300px"});
+  document.querySelectorAll(".cover[data-i]").forEach(c=>io.observe(c));
+}
+
+xboxReady = loadXbox();
+render();
+(function sfx(){
+  let A=null,on=localStorage.getItem("cf-sound")!=="off";
+  const btn=$("sndBtn");
+  const show=()=>{btn.setAttribute("aria-pressed",String(on));btn.textContent=on?"Sound on":"Sound off"};show();
+  let bus=null;
+  function ctx(){
+    if(!A){A=new (window.AudioContext||window.webkitAudioContext)();
+      const cv=A.createConvolver(),wet=A.createGain(),comp=A.createDynamicsCompressor(),n=A.sampleRate*.35,ir=A.createBuffer(2,n,A.sampleRate);
+      for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,6)}
+      cv.buffer=ir;wet.gain.value=.12;bus=A.createGain();bus.connect(comp);bus.connect(cv).connect(wet).connect(comp);comp.connect(A.destination)}
+    if(A.state==="suspended")A.resume();return A;
+  }
+  function osc(type,f0,f1,dur,vol,delay=0,lp=4000,a=.008){
+    const c=ctx(),t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();
+    o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    f.type="lowpass";f.frequency.setValueAtTime(lp,t);f.frequency.exponentialRampToValueAtTime(Math.max(200,lp/3),t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(f).connect(g).connect(bus);o.start(t);o.stop(t+dur+.03);
+  }
+  function noise(dur,vol,delay=0,type="highpass",f0=2500,f1=null,sparse=.08,q=1){
+    const c=ctx(),t=c.currentTime+delay,n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=(sparse>=1||Math.random()<sparse?(Math.random()*2-1):0)*(1-i/n);
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+    s.buffer=b;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.value=vol;
+    s.connect(f).connect(g).connect(bus);s.start(t);
+  }
+  const S={
+    select(){osc("triangle",120,60,.14,.22,0,900,.003);noise(.05,.45,0,"lowpass",900,null,1);osc("sawtooth",420,1300,.16,.06,.02,2600);osc("sine",840,2600,.12,.04,.04);noise(.09,.3,.03)},
+    launch(){osc("sine",70,35,.4,.32,0,600,.003);noise(.08,.55,0,"lowpass",700,null,1);osc("square",1200,600,.06,.03,.03);noise(.14,.28,.03)},
+    open(){osc("sawtooth",180,520,.3,.05,0,1400,.05);noise(.3,.1,0,"bandpass",400,1600,1,4);osc("sine",300,900,.18,.05,.08,2000)},
+    reset(){osc("sawtooth",1100,180,.32,.06,0,3000);noise(.2,.22,.05);osc("triangle",100,50,.15,.2,.28,800,.003);noise(.05,.4,.28,"lowpass",900,null,1)},
+    blip(){noise(.03,.55,0,"bandpass",1800,null,1,6);osc("sine",900,1100,.07,.05,.01)}
+  };
+  function play(k){if(on&&!calm)try{S[k]()}catch(e){}else if(on)try{S.blip()}catch(e){}}
+  btn.addEventListener("click",()=>{on=!on;localStorage.setItem("cf-sound",on?"on":"off");show();if(on)S.blip()});
+  document.addEventListener("click",e=>{
+    const el=e.target.closest(".pick,.links a,#resetBtn,#moreBtn,summary,button,input[type=checkbox],label.chk");
+    if(!el||el===btn)return;
+    if(el.matches(".pick"))play("select");
+    else if(el.matches(".links a"))play("launch");
+    else if(el.matches("#resetBtn"))play("reset");
+    else if(el.matches("#moreBtn,summary"))play("open");
+    else if(el.matches("label.chk")&&e.target.tagName!=="INPUT")return;
+    else play("blip");
+  });
+  document.addEventListener("change",e=>{if(e.target.matches("select"))play("blip")});
+})();
+const stageState={active:false,alpha:0,px:0,py:0,vx:0,vy:0};let coreKick=()=>{};
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+(function bgFx(){
+  const c=$("bg"),x=c.getContext("2d");let W,H,R=34,hexes=[],edges=[],pulses=[],t0=performance.now();
+  function build(){
+    const d=Math.min(devicePixelRatio||1,1.5);W=c.width=innerWidth*d;H=c.height=innerHeight*d;x.setTransform(1,0,0,1,0,0);R=34*d;
+    hexes=[];edges=[];const w=Math.sqrt(3)*R,h=1.5*R;
+    for(let row=-1;row*h<H+R;row++)for(let col=-1;col*w<W+w;col++){
+      const cx=col*w+(row&1?w/2:0),cy=row*h;const pts=[];
+      for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-30);pts.push([cx+R*Math.cos(a),cy+R*Math.sin(a)])}
+      hexes.push({cx,cy,pts,ph:Math.random()*6.28});
+      for(let k=0;k<3;k++)edges.push([pts[k],pts[k+1]]);
+    }
+    pulses=Array.from({length:Math.round(W*H/90000)},()=>({e:edges[(Math.random()*edges.length)|0],p:Math.random(),s:.004+Math.random()*.01}));
+  }
+  function frame(now){
+    const tt=(now-t0)/1000;x.clearRect(0,0,W,H);
+    const fx=W*(.3+.25*Math.sin(tt*.07)),fy=H*(.35+.2*Math.cos(tt*.05));
+    const g=x.createRadialGradient(fx,fy,0,fx,fy,Math.max(W,H)*.7);g.addColorStop(0,"rgba(70,170,20,.22)");g.addColorStop(.5,"rgba(20,70,8,.10)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
+    x.lineWidth=1.2;
+    for(const hx of hexes){
+      const dist=Math.hypot(hx.cx-fx,hx.cy-fy)/Math.max(W,H);
+      const a=Math.max(0,.20-dist*.22)+.05*Math.sin(tt*.8+hx.ph);
+      if(a<=0.01)continue;
+      x.strokeStyle=`rgba(143,220,43,${a.toFixed(3)})`;x.beginPath();hx.pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.stroke();
+    }
+    x.globalCompositeOperation="lighter";
+    for(const p of pulses){
+      p.p+=p.s;if(p.p>1){p.p=0;p.e=edges[(Math.random()*edges.length)|0]}
+      const [a,b]=p.e,px=a[0]+(b[0]-a[0])*p.p,py=a[1]+(b[1]-a[1])*p.p;
+      const gg=x.createRadialGradient(px,py,0,px,py,9);gg.addColorStop(0,"rgba(220,255,160,.9)");gg.addColorStop(1,"rgba(143,220,43,0)");x.fillStyle=gg;x.fillRect(px-9,py-9,18,18);
+    }
+    x.globalCompositeOperation="source-over";
+    if(!calm&&!document.hidden)requestAnimationFrame(frame);
+  }
+  build();addEventListener("resize",()=>{build();if(calm)frame(performance.now())});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!calm)requestAnimationFrame(frame)});
+  requestAnimationFrame(frame);
+})();
+function makePlasma(){
+  const harm=[[2,1.1,.10],[3,-1.9,.085],[4,2.4,.05],[6,-3.6,.035],[9,5.2,.018]].map(([k,w,a])=>({k,w,a,p:Math.random()*6.28}));
+  const blobs=Array.from({length:7},(_,i)=>({a:i*.9,s:.9+i*.23,o:16+i*5,k:30+i*5}));
+  let flares=[];
+  function bolt(x,x0,y0,x1,y1,j){x.beginPath();x.moveTo(x0,y0);for(let s=1;s<7;s++){const q=s/7;x.lineTo(x0+(x1-x0)*q+(Math.random()-.5)*j,y0+(y1-y0)*q+(Math.random()-.5)*j)}x.lineTo(x1,y1);x.stroke()}
+  return function draw(x,cx,cy,sc,t,agit,rings){
+    const r=74, surge=1.6+.9*Math.max(0,Math.sin(t*2.3))*Math.sin(t*5.1)+.5*Math.sin(t*9.7)+agit*1.6;
+    if(Math.random()<.09+agit*.25)flares.push({th:Math.random()*6.28,amp:0,peak:.25+Math.random()*.35+agit*.3,w:.12+Math.random()*.18,life:0});
+    flares=flares.filter(f=>(f.life+=.06)<1);flares.forEach(f=>f.amp=f.peak*Math.sin(f.life*Math.PI));
+    const rad=th=>{let v=1;for(const h of harm)v+=h.a*surge*Math.sin(h.k*th+h.w*t+h.p);for(const f of flares){const d=Math.atan2(Math.sin(th-f.th),Math.cos(th-f.th));v+=f.amp*Math.exp(-(d*d)/(2*f.w*f.w))}return r*v};
+    x.save();x.translate(cx,cy);x.scale(sc,sc);
+    const halo=x.createRadialGradient(0,0,r*.7,0,0,150);halo.addColorStop(0,`rgba(143,220,43,${(.35+.15*Math.sin(t*6)).toFixed(2)})`);halo.addColorStop(1,"rgba(143,220,43,0)");x.fillStyle=halo;x.fillRect(-150,-150,300,300);
+    if(rings)[[r+44,2,[6,10],.9,"rgba(143,220,43,.8)"],[r+56,3,[40,14,6,14],-.6,"rgba(143,220,43,.55)"],[r+66,1.5,[2,7],.35,"rgba(200,255,140,.45)"]].forEach(([R,w,dash,sp,col])=>{
+      x.save();x.rotate(t*sp);x.setLineDash(dash);x.lineWidth=w;x.strokeStyle=col;x.beginPath();x.arc(0,0,R,0,Math.PI*2);x.stroke();x.restore();
+    });
+    const path=new Path2D(),N=96;
+    for(let i=0;i<=N;i++){const th=i/N*Math.PI*2,R=rad(th);i?path.lineTo(Math.cos(th)*R,Math.sin(th)*R):path.moveTo(Math.cos(th)*R,Math.sin(th)*R)}
+    path.closePath();
+    x.shadowColor="rgba(160,255,60,.9)";x.shadowBlur=30;
+    const body=x.createRadialGradient(0,0,0,0,0,r*1.3);body.addColorStop(0,"#c8ff6a");body.addColorStop(.35,"#5fc414");body.addColorStop(.75,"#1a6a06");body.addColorStop(1,"#062002");
+    x.fillStyle=body;x.fill(path);x.shadowBlur=0;
+    x.save();x.clip(path);x.globalCompositeOperation="lighter";
+    blobs.forEach(b=>{const bx=Math.cos(t*b.s+b.a)*b.o,by=Math.sin(t*b.s*1.4+b.a)*b.o*.9;const g=x.createRadialGradient(bx,by,0,bx,by,b.k);g.addColorStop(0,"rgba(235,255,170,.8)");g.addColorStop(.4,"rgba(130,230,40,.45)");g.addColorStop(1,"rgba(40,120,10,0)");x.fillStyle=g;x.beginPath();x.arc(bx,by,b.k,0,Math.PI*2);x.fill()});
+    x.globalCompositeOperation="source-over";x.strokeStyle="rgba(240,255,200,.7)";x.lineWidth=1.3;
+    for(let k=0;k<4;k++){const a=Math.random()*6.28,R=rad(a);bolt(x,0,0,Math.cos(a)*R,Math.sin(a)*R,14)}
+    const gl=x.createRadialGradient(-r*.35,-r*.45,0,-r*.35,-r*.45,r*.6);gl.addColorStop(0,"rgba(255,255,255,.4)");gl.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gl;x.fillRect(-2*r,-2*r,4*r,4*r);
+    x.restore();
+    x.lineWidth=3;x.strokeStyle="#b6f55a";x.shadowColor="rgba(160,255,60,1)";x.shadowBlur=12;x.stroke(path);
+    x.lineWidth=1.6;x.strokeStyle="rgba(220,255,160,.85)";x.shadowBlur=10;
+    if(rings)for(let k=0;k<(surge>1.9?3:1);k++){if(Math.random()<.55){const a=Math.random()*6.28,R=rad(a),ring=r+44+Math.random()*22;bolt(x,Math.cos(a)*R,Math.sin(a)*R,Math.cos(a+(Math.random()-.5)*.6)*ring,Math.sin(a+(Math.random()-.5)*.6)*ring,16)}}
+    for(const f of flares)if(f.amp>.2){const R=rad(f.th);bolt(x,Math.cos(f.th)*R,Math.sin(f.th)*R,Math.cos(f.th)*(R+18+f.amp*40),Math.sin(f.th)*(R+18+f.amp*40),10)}
+    x.shadowBlur=0;x.restore();
+    return rad;
+  };
+}
+(function coreFx(){
+  const c=$("core"),x=c.getContext("2d"),draw=makePlasma();
+  function frame(now){
+    x.clearRect(0,0,300,300);draw(x,150,150,1,now/1000,0,true);
+    if(!calm&&!document.hidden&&!stageState.active)requestAnimationFrame(frame);
+  }
+  coreKick=()=>requestAnimationFrame(frame);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!calm)requestAnimationFrame(frame)});
+  requestAnimationFrame(frame);
+})();
+(function stageFx(){
+  const c=$("stage"),x=c.getContext("2d"),draw=makePlasma();
+  let W,H,d,last=performance.now(),lastY=scrollY,running=false;
+  const S=stageState;
+  function size(){d=Math.min(devicePixelRatio||1,1.5);W=c.width=innerWidth*d;H=c.height=innerHeight*d}
+  size();addEventListener("resize",size);
+  function rods(sc,t,disp,agit){
+    const m=Math.min(W,H),rin=Math.max(150*sc*d*1.25,m*.26),rout=Math.max(W,H)*.75;
+    for(let k=0;k<4;k++){
+      const a=Math.PI/4+k*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a),cx=W/2,cy=H/2;
+      const tx=cx+ca*rin,ty=cy+sa*rin,bx=cx+ca*rout,by=cy+sa*rout,w=18*d;
+      x.save();x.translate(tx,ty);x.rotate(a);
+      const len=rout-rin;
+      const g=x.createLinearGradient(0,-w,0,w);g.addColorStop(0,"#0b2607");g.addColorStop(.35,"#2b6a14");g.addColorStop(.5,"#6fae2a");g.addColorStop(.65,"#2b6a14");g.addColorStop(1,"#081c05");
+      x.fillStyle=g;x.strokeStyle="#163f0b";x.lineWidth=2*d;
+      x.beginPath();x.roundRect(0,-w,len,2*w,w*.6);x.fill();x.stroke();
+      for(let b=0;b<6;b++){const bx2=28*d+b*34*d,on=(Math.sin(t*4-b*.9+k)+1)/2;x.fillStyle=`rgba(170,250,80,${(.25+.6*on*(.4+agit)).toFixed(2)})`;x.fillRect(bx2,-w-3*d,8*d,2*w+6*d)}
+      const eg=x.createRadialGradient(0,0,0,0,0,w*2.2);eg.addColorStop(0,"rgba(230,255,180,.95)");eg.addColorStop(.4,"rgba(143,220,43,.6)");eg.addColorStop(1,"rgba(143,220,43,0)");
+      x.fillStyle=eg;x.beginPath();x.arc(0,0,w*2.2,0,Math.PI*2);x.fill();
+      x.fillStyle="#d9ffb0";x.beginPath();x.ellipse(0,0,w*.45,w*.95,0,0,Math.PI*2);x.fill();
+      x.restore();
+      const ox=cx+S.px*d,oy=cy+S.py*d,dist=Math.hypot(ox-tx,oy-ty);
+      const strain=Math.min(1,Math.hypot(S.px,S.py)/120);
+      x.save();x.globalCompositeOperation="lighter";
+      for(let l=0;l<3;l++){
+        x.strokeStyle=`rgba(${150+strain*90|0},255,${80+strain*60|0},${(.12+.25*strain+.08*Math.sin(t*20+l+k)).toFixed(2)})`;x.lineWidth=(1+l)*d;
+        x.beginPath();x.moveTo(tx,ty);
+        const nx=-(oy-ty)/dist,ny=(ox-tx)/dist;
+        for(let s=1;s<=12;s++){const q=s/12,wob=Math.sin(q*Math.PI)*Math.sin(t*(7+l*3)+q*9+k)*(6+strain*20)*d;x.lineTo(tx+(ox-tx)*q+nx*wob,ty+(oy-ty)*q+ny*wob)}
+        x.stroke();
+      }
+      x.restore();
+    }
+  }
+  function frame(now){
+    const dt=Math.min(.05,(now-last)/1000);last=now;
+    S.alpha+=((S.active?1:0)-S.alpha)*Math.min(1,dt*4);
+    const k=22,cdamp=3.2;
+    S.vx+=(-k*S.px-cdamp*S.vx)*dt;S.vy+=(-k*S.py-cdamp*S.vy)*dt;
+    S.px+=S.vx*dt;S.py+=S.vy*dt;
+    const lim=Math.min(innerWidth,innerHeight)*.22,dd=Math.hypot(S.px,S.py);
+    if(dd>lim){S.px*=lim/dd;S.py*=lim/dd;S.vx*=-.3;S.vy*=-.3}
+    x.clearRect(0,0,W,H);
+    if(S.alpha>.01){
+      const t=now/1000,agit=Math.min(1,Math.hypot(S.vx,S.vy)/700),sc=(innerWidth<860?1.25:2)*Math.min(1,.6+.4*S.alpha);
+      x.globalAlpha=S.alpha;
+      rods(sc,t,0,agit);
+      draw(x,W/2+S.px*d,H/2+S.py*d,sc*d,t,agit,false);
+      x.globalAlpha=1;
+    }
+    if(!calm&&!document.hidden&&(S.active||S.alpha>.01))requestAnimationFrame(frame);else running=false;
+  }
+  function go(){if(!running){running=true;last=performance.now();requestAnimationFrame(frame)}}
+  addEventListener("scroll",()=>{
+    const dy=scrollY-lastY;lastY=scrollY;
+    if(!S.active||calm)return;
+    S.vy-=Math.max(-900,Math.min(900,dy*14));S.vx-=dy*4*Math.sin(performance.now()/700);
+  },{passive:true});
+  new IntersectionObserver(([en])=>{
+    const was=S.active;S.active=!en.isIntersecting;
+    if(S.active&&!was){const r=$("core").getBoundingClientRect();S.px=r.left+r.width/2-innerWidth/2;S.py=r.top+r.height/2-innerHeight/2;S.vx=0;S.vy=0;S.alpha=0}
+    if(!S.active&&was)coreKick();
+    if(calm){S.alpha=S.active?1:0;S.px=S.py=0;frame(performance.now());}else go();
+  }).observe(document.querySelector("header"));
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.active)go()});
+})();
+
+</script>
+</body>
+</html>
